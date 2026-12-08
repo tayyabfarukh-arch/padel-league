@@ -29,6 +29,7 @@ export function GroupMatchFilter({
   const [selectedCourt, setSelectedCourt] = useState("all");
   const [selectedRound, setSelectedRound] = useState("all");
   const [selectedGroup, setSelectedGroup] = useState("all");
+  const [selectedScoreStatus, setSelectedScoreStatus] = useState("all");
   const courtNumbers = useMemo(
     () =>
       Array.from(
@@ -50,6 +51,28 @@ export function GroupMatchFilter({
     () => Array.from(new Set(matches.map((match) => match.group_name).filter((group): group is NonNullable<Match["group_name"]> => group !== null))).sort(),
     [matches]
   );
+  const availableTeams = useMemo(() => {
+    const groupMatches = selectedGroup === "all"
+      ? matches
+      : matches.filter((match) => match.group_name === selectedGroup);
+    const teamIds = new Set(groupMatches.flatMap((match) => [match.team_1_id, match.team_2_id]));
+    return teams.filter((team) => teamIds.has(team.id));
+  }, [matches, selectedGroup, teams]);
+
+  function changeSelectedGroup(groupName: string) {
+    setSelectedGroup(groupName);
+    if (
+      selectedTeamId !== "all" &&
+      groupName !== "all" &&
+      !matches.some(
+        (match) =>
+          match.group_name === groupName &&
+          (match.team_1_id === selectedTeamId || match.team_2_id === selectedTeamId)
+      )
+    ) {
+      setSelectedTeamId("all");
+    }
+  }
 
   const filteredMatches = useMemo(() => {
     const orderedMatches = [...matches].sort(
@@ -73,9 +96,13 @@ export function GroupMatchFilter({
         selectedRound === "all" ||
         (selectedRound === "unscheduled" ? !match.round_number : String(match.round_number) === selectedRound);
       const matchesGroup = selectedGroup === "all" || match.group_name === selectedGroup;
-      return matchesTeam && matchesCourt && matchesRound && matchesGroup;
+      const hasScore = match.team_1_games !== null && match.team_2_games !== null;
+      const matchesScoreStatus =
+        selectedScoreStatus === "all" ||
+        (selectedScoreStatus === "remaining" ? !hasScore : hasScore);
+      return matchesTeam && matchesCourt && matchesRound && matchesGroup && matchesScoreStatus;
     });
-  }, [matches, selectedCourt, selectedGroup, selectedRound, selectedTeamId]);
+  }, [matches, selectedCourt, selectedGroup, selectedRound, selectedScoreStatus, selectedTeamId]);
 
   const selectedTeamName =
     selectedTeamId === "all"
@@ -89,6 +116,11 @@ export function GroupMatchFilter({
         : `Court ${selectedCourt}`;
   const selectedRoundName = selectedRound === "all" ? "all rounds" : selectedRound === "unscheduled" ? "unscheduled matches" : `Round ${selectedRound}`;
   const selectedGroupName = selectedGroup === "all" ? "all groups" : `Group ${selectedGroup}`;
+  const selectedScoreStatusName = selectedScoreStatus === "all"
+    ? "all score statuses"
+    : selectedScoreStatus === "remaining"
+      ? "scores not entered"
+      : "scores entered";
   const matchesByRound = useMemo(() => {
     const grouped = new Map<string, Match[]>();
     filteredMatches.forEach((match) => {
@@ -111,10 +143,10 @@ export function GroupMatchFilter({
         <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
           <p className="text-sm font-semibold text-slate-500">
-            Showing {filteredMatches.length} of {matches.length} matches for {selectedTeamName}, {selectedGroupName}, {selectedRoundName}, on {selectedCourtName}.
+            Showing {filteredMatches.length} of {matches.length} matches for {selectedTeamName}, {selectedGroupName}, {selectedRoundName}, {selectedScoreStatusName}, on {selectedCourtName}.
           </p>
           </div>
-          <div className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <label className="block">
               <span className="mb-1 flex items-center gap-1 text-xs font-black uppercase text-slate-500">
                 <Filter className="h-3.5 w-3.5" /> Round
@@ -131,7 +163,7 @@ export function GroupMatchFilter({
                 <span className="mb-1 flex items-center gap-1 text-xs font-black uppercase text-slate-500">
                   <Filter className="h-3.5 w-3.5" /> Group
                 </span>
-                <select className="field" value={selectedGroup} onChange={(event) => setSelectedGroup(event.target.value)}>
+                <select className="field" value={selectedGroup} onChange={(event) => changeSelectedGroup(event.target.value)}>
                   <option value="all">All groups</option>
                   {groupNames.map((groupName) => <option key={groupName} value={groupName}>Group {groupName}</option>)}
                 </select>
@@ -148,11 +180,26 @@ export function GroupMatchFilter({
                 onChange={(event) => setSelectedTeamId(event.target.value)}
               >
                 <option value="all">All teams</option>
-                {teams.map((team) => (
+                {availableTeams.map((team) => (
                   <option key={team.id} value={team.id}>
                     {teamLabel(team)}
                   </option>
                 ))}
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="mb-1 flex items-center gap-1 text-xs font-black uppercase text-slate-500">
+                <Filter className="h-3.5 w-3.5" /> Score status
+              </span>
+              <select
+                className="field"
+                value={selectedScoreStatus}
+                onChange={(event) => setSelectedScoreStatus(event.target.value)}
+              >
+                <option value="all">All matches</option>
+                <option value="remaining">Scores not entered</option>
+                <option value="completed">Scores entered</option>
               </select>
             </label>
 

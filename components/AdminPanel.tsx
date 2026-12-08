@@ -76,6 +76,7 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
   const [scheduleGroupFilter, setScheduleGroupFilter] = useState("all");
   const [scheduleTeamFilter, setScheduleTeamFilter] = useState("all");
   const [scheduleCourtFilter, setScheduleCourtFilter] = useState("all");
+  const [scheduleScoreFilter, setScheduleScoreFilter] = useState("all");
   const [selectedScheduleMatchIds, setSelectedScheduleMatchIds] = useState<string[]>([]);
   const [scheduleDrafts, setScheduleDrafts] = useState<Record<string, { roundNumber: number; courtNumber: number }>>({});
   const [draggedMatchId, setDraggedMatchId] = useState<string | null>(null);
@@ -216,7 +217,13 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
   );
   const scheduleRoundCount = Math.max(0, ...generatedGroupSchedule.map((match) => match.round_number));
   const selectedCourtStreams = courtStreams.filter((item) => item.tournament_id === matchTournamentId);
-  const scheduleFilterTeams = teams.filter((team) => selectedMatchAssignments.some((entry) => entry.team_id === team.id));
+  const scheduleFilterTeams = teams.filter((team) =>
+    selectedMatchAssignments.some(
+      (entry) =>
+        entry.team_id === team.id &&
+        (scheduleGroupFilter === "all" || entry.group_name === scheduleGroupFilter)
+    )
+  );
   const filteredScheduleMatches = selectedTournamentMatches.filter((match) =>
     (
       scheduleRoundFilter === "all" ||
@@ -226,7 +233,13 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
     ) &&
     (scheduleGroupFilter === "all" || match.group_name === scheduleGroupFilter) &&
     (scheduleTeamFilter === "all" || match.team_1_id === scheduleTeamFilter || match.team_2_id === scheduleTeamFilter) &&
-    (scheduleCourtFilter === "all" || String(match.court_number ?? "unassigned") === scheduleCourtFilter)
+    (scheduleCourtFilter === "all" || String(match.court_number ?? "unassigned") === scheduleCourtFilter) &&
+    (
+      scheduleScoreFilter === "all" ||
+      (scheduleScoreFilter === "remaining"
+        ? match.team_1_games === null || match.team_2_games === null
+        : match.team_1_games !== null && match.team_2_games !== null)
+    )
   );
   const filteredScheduleMatchIds = filteredScheduleMatches.map((match) => match.id);
   const allFilteredScheduleMatchesSelected = Boolean(filteredScheduleMatchIds.length) &&
@@ -260,6 +273,7 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
     setScheduleGroupFilter("all");
     setScheduleTeamFilter("all");
     setScheduleCourtFilter("all");
+    setScheduleScoreFilter("all");
     setSelectedScheduleMatchIds([]);
     setScheduleDrafts({});
     setDraggedMatchId(null);
@@ -2206,13 +2220,29 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
               <div className="mb-2 flex items-center gap-2 text-xs font-black uppercase text-slate-500">
                 <Filter className="h-4 w-4" /> Filter created matches
               </div>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
                 <select className="field" value={scheduleRoundFilter} onChange={(event) => setScheduleRoundFilter(event.target.value)}>
                   <option value="all">All rounds</option>
                   {availableScheduleRounds.map((round) => <option key={`filter-round-${round}`} value={String(round)}>Round {round}</option>)}
                   <option value="unscheduled">Unscheduled</option>
                 </select>
-                <select className="field" value={scheduleGroupFilter} onChange={(event) => setScheduleGroupFilter(event.target.value)}>
+                <select
+                  className="field"
+                  value={scheduleGroupFilter}
+                  onChange={(event) => {
+                    const groupName = event.target.value;
+                    setScheduleGroupFilter(groupName);
+                    if (
+                      scheduleTeamFilter !== "all" &&
+                      groupName !== "all" &&
+                      !selectedMatchAssignments.some(
+                        (entry) => entry.group_name === groupName && entry.team_id === scheduleTeamFilter
+                      )
+                    ) {
+                      setScheduleTeamFilter("all");
+                    }
+                  }}
+                >
                   <option value="all">All groups and stages</option>
                   {groupNamesForCount(matchTournament?.group_count ?? 1).map((groupName) => <option key={groupName} value={groupName}>Group {groupName}</option>)}
                 </select>
@@ -2224,6 +2254,11 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
                   <option value="all">All courts</option>
                   {Array.from({ length: matchTournament?.court_count ?? 0 }, (_, index) => <option key={`filter-court-${index + 1}`} value={String(index + 1)}>Court {index + 1}</option>)}
                   <option value="unassigned">Unassigned court</option>
+                </select>
+                <select className="field" value={scheduleScoreFilter} onChange={(event) => setScheduleScoreFilter(event.target.value)}>
+                  <option value="all">All matches</option>
+                  <option value="remaining">Scores not entered</option>
+                  <option value="completed">Scores entered</option>
                 </select>
               </div>
               <label className="mt-3 flex items-center gap-2 text-sm font-bold text-slate-700">
