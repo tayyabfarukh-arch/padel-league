@@ -547,6 +547,33 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
     }, "Team and scheduled matches replaced successfully. Refreshing data...");
   }
 
+  async function removeTournamentTeam(teamId: string) {
+    const assignment = selectedTournamentAssignments.find((item) => item.team_id === teamId);
+    if (!assignment) {
+      setMessageType("error");
+      setMessage("This team is not part of the selected tournament.");
+      return;
+    }
+    const scheduledMatchCount = matches.filter(
+      (match) =>
+        match.tournament_id === teamTournamentId &&
+        (match.team_1_id === teamId || match.team_2_id === teamId)
+    ).length;
+    const teamName = teamLabel(assignment.team);
+    const warning = scheduledMatchCount
+      ? `Remove ${teamName} from this tournament and delete its ${scheduledMatchCount} scheduled ${scheduledMatchCount === 1 ? "match" : "matches"}? The team profile and its history in other tournaments will stay unchanged.`
+      : `Remove ${teamName} from this tournament? The team profile and its history in other tournaments will stay unchanged.`;
+    if (!window.confirm(warning)) return;
+
+    await run(async () => {
+      const { error } = await supabase!.rpc("remove_tournament_team", {
+        p_tournament_id: teamTournamentId,
+        p_team_id: teamId
+      });
+      if (error) throw error;
+    }, `${teamName} was removed from the tournament. Its scheduled matches were deleted and its registration was marked as withdrawn.`);
+  }
+
   async function replaceTournamentPlayer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -1942,21 +1969,33 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
               {selectedTournamentAssignments.length ? selectedTournamentAssignments.map((entry) => (
                 <div key={entry.id} className="flex items-center justify-between gap-3 p-3 text-sm">
                   <span className="min-w-0"><span className="block truncate font-bold text-slate-900">{teamLabel(entry.team)}</span><span className="block truncate text-xs font-semibold text-slate-500">{entry.team?.player_1?.name ?? "Player"} / {entry.team?.player_2?.name ?? "Player"}</span></span>
-                  {(teamTournament?.group_count ?? 1) > 1 ? (
-                    <select
-                      className="shrink-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-black text-slate-700"
-                      value={entry.group_name}
-                      disabled={busy}
-                      onChange={(event) => void changeTournamentTeamGroup(entry.id, event.target.value)}
-                      aria-label={`Change group for ${teamLabel(entry.team)}`}
+                  <div className="flex shrink-0 items-center gap-2">
+                    {(teamTournament?.group_count ?? 1) > 1 ? (
+                      <select
+                        className="shrink-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-black text-slate-700"
+                        value={entry.group_name}
+                        disabled={busy}
+                        onChange={(event) => void changeTournamentTeamGroup(entry.id, event.target.value)}
+                        aria-label={`Change group for ${teamLabel(entry.team)}`}
+                      >
+                        {groupNamesForCount(teamTournament?.group_count ?? 1).map((groupName) => <option key={groupName} value={groupName}>Group {groupName}</option>)}
+                      </select>
+                    ) : (
+                      <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-xs font-black text-slate-600">
+                        Group A
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
+                      disabled={busy || teamTournament?.status === "completed"}
+                      onClick={() => void removeTournamentTeam(entry.team_id)}
+                      aria-label={`Remove ${teamLabel(entry.team)} from tournament`}
+                      title={teamTournament?.status === "completed" ? "Completed tournaments are locked" : "Remove team from tournament"}
                     >
-                      {groupNamesForCount(teamTournament?.group_count ?? 1).map((groupName) => <option key={groupName} value={groupName}>Group {groupName}</option>)}
-                    </select>
-                  ) : (
-                    <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-xs font-black text-slate-600">
-                      Group A
-                    </span>
-                  )}
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               )) : (
                 <p className="p-3 text-sm font-semibold text-slate-500">No teams added to this tournament yet.</p>
