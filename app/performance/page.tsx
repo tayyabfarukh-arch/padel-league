@@ -76,6 +76,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   const chartValues = journeyRatingMatches.length ? [journeyRatingMatches[0].before, ...journeyRatingMatches.map((item) => item.after)] : [];
   const chartLabels = ratingChartLabels(journeyRatingMatches, overallJourney);
   const chartTitles = ratingChartTitles(journeyRatingMatches);
+  const chartDates = ratingChartDates(journeyRatingMatches);
   const wrapped = tournament ? buildTournamentWrapped(player, tournament, tournamentRatingMatches) : null;
   const currentRatings = new Map(playerRatings.map((item) => [item.player_id, Number(item.rating)]));
   const rivalries = buildRivalries(player, players, matches, currentRatings);
@@ -118,7 +119,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
             </div>
           </section>
 
-          <RatingJourneyChart values={chartValues} labels={chartLabels} titles={chartTitles} heading={overallJourney ? "Overall rating journey" : "Tournament rating journey"} description={overallJourney ? "Every rated match across all tournaments, in chronological order" : "Starting rating plus every completed match in this tournament"} />
+          <RatingJourneyChart values={chartValues} labels={chartLabels} titles={chartTitles} dates={chartDates} heading={overallJourney ? "Overall rating journey" : "Tournament rating journey"} description={overallJourney ? "Every rated match across all tournaments, in chronological order" : "Starting rating plus every completed match in this tournament"} />
 
           <section>
             <h2 className="section-title">Match impact</h2>
@@ -174,6 +175,12 @@ function ratingChartTitles(ratingMatches: RatingMatch[]) {
     ratingMatches[0] ? `Before ${ratingMatches[0].tournament.name}` : "Starting rating",
     ...ratingMatches.map((item, index) => `${item.tournament.name} · Match ${index + 1} · ${item.result.toUpperCase()} vs ${item.opponent}`)
   ];
+}
+
+function ratingChartDates(ratingMatches: RatingMatch[]) {
+  if (!ratingMatches.length) return [];
+  const dates = ratingMatches.map((item) => item.match.played_at ?? item.match.submitted_at ?? item.match.created_at ?? item.tournament.start_date);
+  return [dates[0], ...dates];
 }
 
 function JourneyModeTabs({ active, playerId, tournamentId }: { active: "rating" | "ranking"; playerId: string; tournamentId: string }) {
@@ -352,7 +359,7 @@ function TournamentWrapped({ player, tournament, ratingMatches, wrapped }: { pla
         </div>
       </section>
 
-      <RatingJourneyChart values={[ratingMatches[0].before, ...ratingMatches.map((item) => item.after)]} />
+      <RatingJourneyChart values={[ratingMatches[0].before, ...ratingMatches.map((item) => item.after)]} dates={ratingChartDates(ratingMatches)} />
     </div>
   );
 }
