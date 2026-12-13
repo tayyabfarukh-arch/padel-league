@@ -2,6 +2,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { TeamLeaderboardFilter } from "@/components/TeamLeaderboardFilter";
 import { getMatches, getPlayerRatings, getTournamentTeams, getTournaments } from "@/lib/data";
 import { applyTeamRatings } from "@/lib/ratings";
+import { applyTeamRankMovement } from "@/lib/rank-movement";
 import { calculateTeamStats } from "@/lib/scoring";
 import { teamsFromTournamentTeams } from "@/lib/scope";
 
@@ -12,7 +13,11 @@ export default async function TeamsPage() {
   const [tournamentTeams, matches, tournaments, ratings] = await Promise.all([getTournamentTeams(), getMatches(), getTournaments(), getPlayerRatings()]);
   const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
   const teams = teamsFromTournamentTeams(tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id)));
-  const rows = applyTeamRatings(calculateTeamStats(teams, matches, tournaments), ratings);
+  const rows = applyTeamRankMovement(
+    applyTeamRatings(calculateTeamStats(teams, matches, tournaments), ratings),
+    matches,
+    tournaments
+  );
   if (!rows.length) return <EmptyState title="No teams yet" body="Create teams from the Admin panel." />;
   return (
     <div className="space-y-4">

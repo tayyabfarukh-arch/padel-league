@@ -328,6 +328,8 @@ export type AmericanoStanding = {
 export type TeamStats = {
   team: Team;
   rating?: number | null;
+  rankMovement?: number | null;
+  rankMovementTournamentName?: string;
   played: number;
   wins: number;
   draws: number;

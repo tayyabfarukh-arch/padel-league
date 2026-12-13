@@ -8,6 +8,7 @@ import { getAmericanoMatches, getCourtStreams, getMatches, getPlayerRatings, get
 import { courtStreamUrl, teamLabel } from "@/lib/format";
 import { calculatePlayerStats, calculateTeamStats } from "@/lib/scoring";
 import { applyPlayerRatings, applyTeamRatings } from "@/lib/ratings";
+import { applyPlayerRankMovement, applyTeamRankMovement } from "@/lib/rank-movement";
 import { applyLatestPredictionOutcomes } from "@/lib/prediction-outcomes";
 import { playersFromTeams, teamsFromTournamentTeams } from "@/lib/scope";
 
@@ -41,12 +42,20 @@ export default async function Home() {
     : matches;
   const completed = tournaments.filter((tournament) => tournament.status === "completed" && tournament.tournament_format === "regular");
   const lastChampion = completed[0]?.champion;
-  const teamStats = applyTeamRatings(calculateTeamStats(teams.filter((team) => team.is_active !== false), matches, tournaments), ratings);
-  const playerStats = applyLatestPredictionOutcomes(
-    applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings),
-    predictions,
-    tournaments,
-    tournamentTeams
+  const teamStats = applyTeamRankMovement(
+    applyTeamRatings(calculateTeamStats(teams.filter((team) => team.is_active !== false), matches, tournaments), ratings),
+    matches,
+    tournaments
+  );
+  const playerStats = applyPlayerRankMovement(
+    applyLatestPredictionOutcomes(
+      applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings),
+      predictions,
+      tournaments,
+      tournamentTeams
+    ),
+    matches,
+    tournaments
   );
   const latestResults = matches.filter((match) => match.winner_team_id).slice(0, 3);
   const upcoming = matches.filter((match) => !match.winner_team_id).slice(0, 3);

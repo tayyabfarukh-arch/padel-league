@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { PlayerLeaderboard } from "@/components/Leaderboard";
 import { getMatches, getPlayerRatings, getPlayers, getPredictions, getTournamentTeams, getTournaments } from "@/lib/data";
 import { applyLatestPredictionOutcomes } from "@/lib/prediction-outcomes";
+import { applyPlayerRankMovement } from "@/lib/rank-movement";
 import { applyPlayerRatings } from "@/lib/ratings";
 import { calculatePlayerStats } from "@/lib/scoring";
 import { playersFromTeams, teamsFromTournamentTeams } from "@/lib/scope";
@@ -16,11 +17,15 @@ export default async function PlayersPage() {
   const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
   const teams = teamsFromTournamentTeams(tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id)));
   const scopedPlayers = playersFromTeams(players, teams, matches);
-  const rows = applyLatestPredictionOutcomes(
-    applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings),
-    predictions,
-    tournaments,
-    tournamentTeams
+  const rows = applyPlayerRankMovement(
+    applyLatestPredictionOutcomes(
+      applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings),
+      predictions,
+      tournaments,
+      tournamentTeams
+    ),
+    matches,
+    tournaments
   );
   if (!rows.length) return <EmptyState title="No players yet" body="Add players from the Admin panel." />;
   return (
