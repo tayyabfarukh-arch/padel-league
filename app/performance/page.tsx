@@ -1,8 +1,10 @@
-import { Activity, ArrowRight, CalendarDays, Crown, Minus, Shield, Sparkles, Star, Swords, Target, TrendingDown, TrendingUp, Trophy, UserRoundCheck } from "lucide-react";
+import Link from "next/link";
+import { Activity, ArrowDown, ArrowRight, ArrowUp, BarChart3, CalendarDays, Crown, ListOrdered, Minus, Shield, Sparkles, Star, Swords, Target, TrendingDown, TrendingUp, Trophy, UserRoundCheck } from "lucide-react";
 import { PlayerAvatar } from "@/components/Avatar";
 import { PerformanceFilters } from "@/components/PerformanceFilters";
 import { PerformanceViewTabs, type PerformanceView } from "@/components/PerformanceViewTabs";
 import { RatingJourneyChart } from "@/components/RatingJourneyChart";
+import { MovementBadge, RankingJourneyChart, type RankingJourneyPoint } from "@/components/RankingJourneyChart";
 import { SharePerformanceButton } from "@/components/SharePerformanceButton";
 import { getMatches, getPlayerRatings, getPlayers, getTournaments } from "@/lib/data";
 import { teamLabel } from "@/lib/format";
@@ -13,6 +15,7 @@ export const revalidate = 0;
 
 type RatingMatch = {
   match: Match;
+  tournament: Tournament;
   before: number;
   change: number;
   after: number;
@@ -45,7 +48,7 @@ type RatingTierPerformance = {
   ratingChange: number;
 };
 
-export default async function PerformancePage({ searchParams }: { searchParams: { player?: string; tournament?: string; view?: string } }) {
+export default async function PerformancePage({ searchParams }: { searchParams: { player?: string; tournament?: string; view?: string; journey?: string } }) {
   const [players, tournaments, matches, playerRatings] = await Promise.all([getPlayers(), getTournaments(), getMatches(), getPlayerRatings()]);
   const playerWithHistory = players.find((player) => matches.some((match) => eventFor(match, player.id)));
   const player = players.find((item) => item.id === searchParams.player) ?? playerWithHistory ?? players[0];
@@ -55,20 +58,32 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   const tournamentOptions = tournaments
     .filter((tournament) => matches.some((match) => match.tournament_id === tournament.id && eventFor(match, player.id)))
     .sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime());
-  const tournament = tournamentOptions.find((item) => item.id === searchParams.tournament) ?? tournamentOptions[0];
   const view: PerformanceView = searchParams.view === "wrapped" || searchParams.view === "rivals" ? searchParams.view : "journey";
-  const ratingMatches = tournament ? buildRatingMatches(player, tournament, matches) : [];
-  const startRating = ratingMatches[0]?.before;
-  const endRating = ratingMatches.at(-1)?.after;
-  const totalChange = ratingMatches.reduce((total, item) => total + item.change, 0);
-  const wins = ratingMatches.filter((item) => item.result === "win").length;
-  const losses = ratingMatches.filter((item) => item.result === "loss").length;
-  const draws = ratingMatches.filter((item) => item.result === "draw").length;
-  const chartValues = ratingMatches.length ? [ratingMatches[0].before, ...ratingMatches.map((item) => item.after)] : [];
-  const wrapped = tournament ? buildTournamentWrapped(player, tournament, ratingMatches) : null;
+  const journeyMode = searchParams.journey === "ranking" ? "ranking" : "rating";
+  const tournament = tournamentOptions.find((item) => item.id === searchParams.tournament) ?? tournamentOptions[0];
+  const overallJourney = view === "journey" && !searchParams.tournament;
+  const selectedJourneyTournament = overallJourney ? null : tournament;
+  const tournamentRatingMatches = tournament ? buildRatingMatches(player, tournament, matches) : [];
+  const journeyRatingMatches = selectedJourneyTournament
+    ? buildRatingMatches(player, selectedJourneyTournament, matches)
+    : buildOverallRatingMatches(player, tournamentOptions, matches);
+  const startRating = journeyRatingMatches[0]?.before;
+  const endRating = journeyRatingMatches.at(-1)?.after;
+  const totalChange = journeyRatingMatches.reduce((total, item) => total + item.change, 0);
+  const wins = journeyRatingMatches.filter((item) => item.result === "win").length;
+  const losses = journeyRatingMatches.filter((item) => item.result === "loss").length;
+  const draws = journeyRatingMatches.filter((item) => item.result === "draw").length;
+  const chartValues = journeyRatingMatches.length ? [journeyRatingMatches[0].before, ...journeyRatingMatches.map((item) => item.after)] : [];
+  const chartLabels = ratingChartLabels(journeyRatingMatches, overallJourney);
+  const chartTitles = ratingChartTitles(journeyRatingMatches);
+  const wrapped = tournament ? buildTournamentWrapped(player, tournament, tournamentRatingMatches) : null;
   const currentRatings = new Map(playerRatings.map((item) => [item.player_id, Number(item.rating)]));
   const rivalries = buildRivalries(player, players, matches, currentRatings);
   const tierPerformance = buildRatingTierPerformance(player, matches, currentRatings);
+  const completeRankingJourney = buildRankingJourney(player.id, players, tournaments, matches, currentRatings);
+  const rankingJourney = selectedJourneyTournament
+    ? rankingWindowForTournament(completeRankingJourney, selectedJourneyTournament.id)
+    : completeRankingJourney;
 
   return (
     <div className="space-y-5">
@@ -80,36 +95,42 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
       </section>
 
       <section className="sport-card p-4 sm:p-5">
-        <PerformanceFilters players={players} tournaments={tournamentOptions} playerId={player.id} tournamentId={tournament?.id ?? ""} view={view} />
+        <PerformanceFilters players={players} tournaments={tournamentOptions} playerId={player.id} tournamentId={overallJourney ? "overall" : tournament?.id ?? ""} view={view} journeyMode={journeyMode} includeOverall={view === "journey"} />
       </section>
 
-      <PerformanceViewTabs active={view} playerId={player.id} tournamentId={tournament?.id ?? ""} />
+      <PerformanceViewTabs active={view} playerId={player.id} tournamentId={overallJourney ? "overall" : tournament?.id ?? ""} journeyMode={journeyMode} />
 
-      {view !== "rivals" && (!tournament || !ratingMatches.length) ? (
+      {view === "journey" ? <JourneyModeTabs active={journeyMode} playerId={player.id} tournamentId={overallJourney ? "overall" : tournament?.id ?? "overall"} /> : null}
+
+      {view === "journey" && journeyMode === "rating" && !journeyRatingMatches.length ? (
         <div className="sport-card p-8 text-center"><Activity className="mx-auto h-9 w-9 text-slate-400" /><h2 className="mt-3 text-lg font-black text-slate-950">No rating journey yet</h2><p className="mt-1 text-sm font-semibold text-slate-500">This player needs a completed rated match before tournament analysis appears.</p></div>
-      ) : view === "journey" && tournament ? (
+      ) : view === "journey" && journeyMode === "ranking" && !rankingJourney.length ? (
+        <div className="sport-card p-8 text-center"><ListOrdered className="mx-auto h-9 w-9 text-slate-400" /><h2 className="mt-3 text-lg font-black text-slate-950">No ranking journey yet</h2><p className="mt-1 text-sm font-semibold text-slate-500">Ranking checkpoints appear after this player completes rated tournaments.</p></div>
+      ) : view === "journey" && journeyMode === "rating" ? (
         <>
           <section>
-            <div className="mb-3 flex items-center gap-2"><CalendarDays className="h-5 w-5 text-court" /><div><h2 className="font-black text-slate-950">{tournament.name}</h2><p className="text-xs font-semibold text-slate-500">{formatDate(tournament.start_date)} · {ratingMatches.length} rated matches</p></div></div>
+            <div className="mb-3 flex items-center gap-2"><CalendarDays className="h-5 w-5 text-court" /><div><h2 className="font-black text-slate-950">{selectedJourneyTournament?.name ?? "Overall rating journey"}</h2><p className="text-xs font-semibold text-slate-500">{selectedJourneyTournament ? `${formatDate(selectedJourneyTournament.start_date)} · ` : `${tournamentOptions.length} tournaments · `}{journeyRatingMatches.length} rated matches</p></div></div>
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
               <Metric label="Starting rating" value={startRating!.toFixed(2)} icon={Shield} />
-              <Metric label="Finishing rating" value={endRating!.toFixed(2)} icon={Trophy} />
-              <Metric label="Tournament change" value={signed(totalChange)} icon={totalChange >= 0 ? TrendingUp : TrendingDown} tone={totalChange > 0 ? "positive" : totalChange < 0 ? "negative" : "neutral"} />
+              <Metric label={overallJourney ? "Current rating" : "Finishing rating"} value={endRating!.toFixed(2)} icon={Trophy} />
+              <Metric label={overallJourney ? "Overall change" : "Tournament change"} value={signed(totalChange)} icon={totalChange >= 0 ? TrendingUp : TrendingDown} tone={totalChange > 0 ? "positive" : totalChange < 0 ? "negative" : "neutral"} />
               <Metric label="Match record" value={`${wins}W ${draws}D ${losses}L`} icon={Activity} />
             </div>
           </section>
 
-          <RatingJourneyChart values={chartValues} />
+          <RatingJourneyChart values={chartValues} labels={chartLabels} titles={chartTitles} heading={overallJourney ? "Overall rating journey" : "Tournament rating journey"} description={overallJourney ? "Every rated match across all tournaments, in chronological order" : "Starting rating plus every completed match in this tournament"} />
 
           <section>
             <h2 className="section-title">Match impact</h2>
             <div className="space-y-3">
-              {ratingMatches.map((item, index) => <RatingMatchCard key={item.match.id} item={item} index={index} />)}
+              {journeyRatingMatches.map((item, index) => <RatingMatchCard key={item.match.id} item={item} index={index} showTournament={overallJourney} />)}
             </div>
           </section>
         </>
+      ) : view === "journey" && journeyMode === "ranking" ? (
+        <RankingJourney player={player} points={rankingJourney} overall={overallJourney} />
       ) : view === "wrapped" && tournament && wrapped ? (
-        <TournamentWrapped player={player} tournament={tournament} ratingMatches={ratingMatches} wrapped={wrapped} />
+        <TournamentWrapped player={player} tournament={tournament} ratingMatches={tournamentRatingMatches} wrapped={wrapped} />
       ) : view === "rivals" ? <RivalryHub player={player} rivalries={rivalries} tiers={tierPerformance} /> : null}
     </div>
   );
@@ -127,8 +148,179 @@ function buildRatingMatches(player: Player, tournament: Tournament, matches: Mat
       const ownScore = Number(onTeamOne ? match.team_1_games : match.team_2_games);
       const opponentScore = Number(onTeamOne ? match.team_2_games : match.team_1_games);
       const result = match.winner_team_id == null ? "draw" : match.winner_team_id === ownTeam?.id ? "win" : "loss";
-      return { match, before: Number(event.rating_before), change: Number(event.rating_change), after: Number(event.rating_after), result, opponent: teamLabel(opponentTeam), ownScore, opponentScore };
+      return { match, tournament, before: Number(event.rating_before), change: Number(event.rating_change), after: Number(event.rating_after), result, opponent: teamLabel(opponentTeam), ownScore, opponentScore };
     });
+}
+
+function buildOverallRatingMatches(player: Player, tournaments: Tournament[], matches: Match[]) {
+  return tournaments
+    .flatMap((tournament) => buildRatingMatches(player, tournament, matches))
+    .sort((first, second) => compareRatingSequence(first.match, second.match, player.id));
+}
+
+function ratingChartLabels(ratingMatches: RatingMatch[], overall: boolean) {
+  return [
+    "Start",
+    ...ratingMatches.map((item, index) => {
+      if (!overall) return `M${index + 1}`;
+      const next = ratingMatches[index + 1];
+      return !next || next.tournament.id !== item.tournament.id ? shortTournamentName(item.tournament.name) : "";
+    })
+  ];
+}
+
+function ratingChartTitles(ratingMatches: RatingMatch[]) {
+  return [
+    ratingMatches[0] ? `Before ${ratingMatches[0].tournament.name}` : "Starting rating",
+    ...ratingMatches.map((item, index) => `${item.tournament.name} · Match ${index + 1} · ${item.result.toUpperCase()} vs ${item.opponent}`)
+  ];
+}
+
+function JourneyModeTabs({ active, playerId, tournamentId }: { active: "rating" | "ranking"; playerId: string; tournamentId: string }) {
+  const tabs = [
+    { id: "rating" as const, label: "Rating", icon: BarChart3 },
+    { id: "ranking" as const, label: "Ranking", icon: ListOrdered }
+  ];
+  return (
+    <nav className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-sm" aria-label="Journey type">
+      {tabs.map(({ id, label, icon: Icon }) => {
+        const query = new URLSearchParams({ player: playerId, view: "journey" });
+        if (tournamentId && tournamentId !== "overall") query.set("tournament", tournamentId);
+        if (id === "ranking") query.set("journey", "ranking");
+        return <Link key={id} href={`/performance?${query.toString()}`} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-black transition ${active === id ? "bg-ink text-white shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}><Icon className="h-4 w-4" /> {label} journey</Link>;
+      })}
+    </nav>
+  );
+}
+
+function buildRankingJourney(
+  selectedPlayerId: string,
+  players: Player[],
+  tournaments: Tournament[],
+  matches: Match[],
+  currentRatings: Map<string, number>
+): RankingJourneyPoint[] {
+  const activePlayers = players.filter((player) => player.is_active !== false && currentRatings.has(player.id));
+  const playerById = new Map(activePlayers.map((player) => [player.id, player]));
+  const allRatingChanges = new Map<string, number>();
+  matches.forEach((match) => match.rating_events?.forEach((event) => {
+    allRatingChanges.set(event.player_id, (allRatingChanges.get(event.player_id) ?? 0) + Number(event.rating_change));
+  }));
+  const historicalRatings = new Map(
+    activePlayers.map((player) => [player.id, Number(currentRatings.get(player.id)) - (allRatingChanges.get(player.id) ?? 0)])
+  );
+  const wins = new Map<string, number>();
+  const points = new Map<string, number>();
+  const appeared = new Set<string>();
+  const checkpoints: RankingJourneyPoint[] = [];
+  let previousRank: number | null = null;
+
+  const completedTournaments = tournaments
+    .filter((tournament) => tournament.status === "completed" && tournament.tournament_format === "regular")
+    .sort((first, second) => new Date(first.end_date ?? first.start_date).getTime() - new Date(second.end_date ?? second.start_date).getTime() || new Date(first.start_date).getTime() - new Date(second.start_date).getTime());
+
+  completedTournaments.forEach((tournament) => {
+    const tournamentMatches = matches.filter(
+      (match) => match.tournament_id === tournament.id && match.team_1_games !== null && match.team_2_games !== null
+    );
+    tournamentMatches.forEach((match) => {
+      const teamOnePlayers = playerIdsForSide(match, 1);
+      const teamTwoPlayers = playerIdsForSide(match, 2);
+      addHistoricalSide(teamOnePlayers, match.winner_team_id === match.team_1_id, Number(match.team_1_games) - Number(match.team_2_games), wins, points, appeared);
+      addHistoricalSide(teamTwoPlayers, match.winner_team_id === match.team_2_id, Number(match.team_2_games) - Number(match.team_1_games), wins, points, appeared);
+      match.rating_events?.forEach((event) => historicalRatings.set(event.player_id, (historicalRatings.get(event.player_id) ?? Number(event.rating_before)) + Number(event.rating_change)));
+    });
+
+    if (!tournamentMatches.some((match) => Boolean(match.rating_events?.length))) return;
+    if (!appeared.has(selectedPlayerId)) return;
+    const rankedPlayers = activePlayers
+      .filter((player) => appeared.has(player.id) && historicalRatings.has(player.id))
+      .sort((first, second) =>
+        Number(historicalRatings.get(second.id)) - Number(historicalRatings.get(first.id)) ||
+        (wins.get(second.id) ?? 0) - (wins.get(first.id) ?? 0) ||
+        (points.get(second.id) ?? 0) - (points.get(first.id) ?? 0) ||
+        (playerById.get(first.id)?.name ?? "").localeCompare(playerById.get(second.id)?.name ?? "")
+      );
+    const rank = rankedPlayers.findIndex((player) => player.id === selectedPlayerId) + 1;
+    if (!rank) return;
+    checkpoints.push({
+      tournamentId: tournament.id,
+      tournamentName: tournament.name,
+      date: tournament.end_date ?? tournament.start_date,
+      rank,
+      fieldSize: rankedPlayers.length,
+      movement: previousRank == null ? null : previousRank - rank
+    });
+    previousRank = rank;
+  });
+
+  return checkpoints;
+}
+
+function playerIdsForSide(match: Match, side: 1 | 2) {
+  const directIds = side === 1
+    ? [match.team_1_player_1_id, match.team_1_player_2_id]
+    : [match.team_2_player_1_id, match.team_2_player_2_id];
+  const team = side === 1 ? match.team_1 : match.team_2;
+  return directIds.filter(Boolean).length
+    ? directIds.filter(Boolean)
+    : [team?.player_1_id, team?.player_2_id].filter((id): id is string => Boolean(id));
+}
+
+function addHistoricalSide(
+  playerIds: string[],
+  won: boolean,
+  pointDifference: number,
+  wins: Map<string, number>,
+  points: Map<string, number>,
+  appeared: Set<string>
+) {
+  playerIds.forEach((playerId) => {
+    appeared.add(playerId);
+    wins.set(playerId, (wins.get(playerId) ?? 0) + (won ? 1 : 0));
+    points.set(playerId, (points.get(playerId) ?? 0) + pointDifference);
+  });
+}
+
+function rankingWindowForTournament(points: RankingJourneyPoint[], tournamentId: string) {
+  const index = points.findIndex((point) => point.tournamentId === tournamentId);
+  if (index < 0) return [];
+  return index > 0 ? points.slice(index - 1, index + 1) : [points[index]];
+}
+
+function RankingJourney({ player, points, overall }: { player: Player; points: RankingJourneyPoint[]; overall: boolean }) {
+  const first = points[0];
+  const latest = points.at(-1)!;
+  const best = Math.min(...points.map((point) => point.rank));
+  const netMovement = first.rank - latest.rank;
+  return (
+    <div className="space-y-5">
+      <section>
+        <div className="mb-3 flex items-center gap-2"><ListOrdered className="h-5 w-5 text-court" /><div><h2 className="font-black text-slate-950">{overall ? `${player.name}'s overall ranking journey` : latest.tournamentName}</h2><p className="text-xs font-semibold text-slate-500">{points.length} tournament {points.length === 1 ? "checkpoint" : "checkpoints"}</p></div></div>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <Metric label="Starting rank" value={`#${first.rank}`} icon={Shield} />
+          <Metric label="Latest rank" value={`#${latest.rank}`} icon={ListOrdered} />
+          <Metric label="Best rank" value={`#${best}`} icon={Trophy} tone="positive" />
+          <Metric label="Net movement" value={netMovement > 0 ? `↑ ${netMovement}` : netMovement < 0 ? `↓ ${Math.abs(netMovement)}` : "No change"} icon={netMovement >= 0 ? ArrowUp : ArrowDown} tone={netMovement > 0 ? "positive" : netMovement < 0 ? "negative" : "neutral"} />
+        </div>
+      </section>
+
+      <RankingJourneyChart points={points} />
+
+      <section>
+        <h2 className="section-title">Tournament checkpoints</h2>
+        <div className="sport-card divide-y divide-slate-100 overflow-hidden">
+          {points.map((point) => (
+            <div key={point.tournamentId} className="grid gap-2 p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+              <div className="min-w-0"><p className="truncate font-black text-slate-950">{point.tournamentName}</p><p className="text-xs font-semibold text-slate-500">{formatDate(point.date)} · ranked among {point.fieldSize} players</p></div>
+              <span className="text-lg font-black text-slate-950">#{point.rank}</span>
+              <MovementBadge movement={point.movement} />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
 }
 
 function TournamentWrapped({ player, tournament, ratingMatches, wrapped }: { player: Player; tournament: Tournament; ratingMatches: RatingMatch[]; wrapped: ReturnType<typeof buildTournamentWrapped> }) {
@@ -365,14 +557,14 @@ function matchSide(match: Match, number: 1 | 2) {
   return { number, teamId: number === 1 ? match.team_1_id : match.team_2_id, players };
 }
 
-function RatingMatchCard({ item, index }: { item: RatingMatch; index: number }) {
+function RatingMatchCard({ item, index, showTournament = false }: { item: RatingMatch; index: number; showTournament?: boolean }) {
   const tone = item.change > 0 ? "text-emerald-700 bg-emerald-50" : item.change < 0 ? "text-red-700 bg-red-50" : "text-slate-600 bg-slate-100";
   const resultTone = item.result === "win" ? "bg-emerald-600 text-white" : item.result === "loss" ? "bg-red-500 text-white" : "bg-slate-500 text-white";
   return (
     <article className="sport-card grid gap-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
       <div className="flex items-center gap-3">
         <span className={`grid h-11 w-11 place-items-center rounded-md text-xs font-black uppercase ${resultTone}`}>{item.result === "win" ? "W" : item.result === "loss" ? "L" : "D"}</span>
-        <div><p className="text-[10px] font-black uppercase text-slate-400">Match {index + 1} · {stageLabel(item.match.stage)}</p><p className="font-black text-slate-950">vs {item.opponent}</p><p className="text-xs font-bold text-slate-500">Score {item.ownScore}-{item.opponentScore}{item.match.round_number ? ` · Round ${item.match.round_number}` : ""}</p></div>
+        <div><p className="text-[10px] font-black uppercase text-slate-400">{showTournament ? `${item.tournament.name} · ` : ""}Match {index + 1} · {stageLabel(item.match.stage)}</p><p className="font-black text-slate-950">vs {item.opponent}</p><p className="text-xs font-bold text-slate-500">Score {item.ownScore}-{item.opponentScore}{item.match.round_number ? ` · Round ${item.match.round_number}` : ""}</p></div>
       </div>
       <div className="flex items-center justify-center gap-2 text-sm font-black text-slate-600">
         <span>{item.before.toFixed(3)}</span><ArrowRight className="h-4 w-4 text-slate-400" /><span>{item.after.toFixed(3)}</span>
@@ -419,6 +611,12 @@ function stageLabel(stage: Match["stage"]) {
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value));
+}
+
+function shortTournamentName(name: string) {
+  const edition = name.match(/edition\s*(\d+)/i);
+  if (edition) return `E${edition[1]}`;
+  return name.length > 12 ? `${name.slice(0, 10)}…` : name;
 }
 
 function EmptyPerformance() {

@@ -1,9 +1,21 @@
 import { TrendingDown, TrendingUp } from "lucide-react";
 
-export function RatingJourneyChart({ values }: { values: number[] }) {
+export function RatingJourneyChart({
+  values,
+  labels,
+  titles,
+  heading = "Rating journey",
+  description = "Starting rating plus every completed match"
+}: {
+  values: number[];
+  labels?: string[];
+  titles?: string[];
+  heading?: string;
+  description?: string;
+}) {
   if (values.length < 2) return null;
 
-  const width = 720;
+  const width = Math.min(2400, Math.max(720, (values.length - 1) * 52 + 84));
   const height = 240;
   const paddingX = 42;
   const paddingY = 30;
@@ -21,14 +33,14 @@ export function RatingJourneyChart({ values }: { values: number[] }) {
   return (
     <div className="sport-card overflow-hidden p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div><p className="text-xs font-black uppercase text-slate-500">Rating journey</p><p className="text-sm font-semibold text-slate-600">Starting rating plus every completed match</p></div>
+        <div><p className="text-xs font-black uppercase text-slate-500">{heading}</p><p className="text-sm font-semibold text-slate-600">{description}</p></div>
         <span className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-sm font-black ${gained ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
           {gained ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
           {signed(values[values.length - 1] - values[0])}
         </span>
       </div>
       <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-auto min-w-[560px]" role="img" aria-label="Player rating changes during the selected tournament">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" style={{ minWidth: `${Math.max(560, width)}px` }} role="img" aria-label={description}>
           <defs>
             <linearGradient id="rating-area" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor="#0aa678" stopOpacity="0.28" />
@@ -45,8 +57,10 @@ export function RatingJourneyChart({ values }: { values: number[] }) {
           {values.map((value, index) => (
             <g key={`${index}-${value}`}>
               <circle className="rating-dot" style={{ animationDelay: `${index * 70}ms` }} cx={x(index)} cy={y(value)} r="6" fill={index === 0 ? "#111a17" : "#c8f135"} stroke="#111a17" strokeWidth="3" />
-              <title>{index === 0 ? "Start" : `Match ${index}`}: {value.toFixed(3)}</title>
-              <text x={x(index)} y={height - 6} textAnchor="middle" fill="#64748b" fontSize="11" fontWeight="800">{index === 0 ? "Start" : `M${index}`}</text>
+              <title>{titles?.[index] ?? (index === 0 ? "Start" : `Match ${index}`)}: {value.toFixed(3)}</title>
+              {(labels?.[index] ?? (index === 0 ? "Start" : `M${index}`)) ? (
+                <text x={x(index)} y={height - 6} textAnchor="middle" fill="#64748b" fontSize="11" fontWeight="800">{labels?.[index] ?? (index === 0 ? "Start" : `M${index}`)}</text>
+              ) : null}
             </g>
           ))}
         </svg>
