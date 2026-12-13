@@ -4,7 +4,7 @@ type TournamentContribution = { wins: number; points: number };
 type RankingRow = { id: string; name: string; rating?: number | null; wins: number; points: number };
 
 export function applyPlayerRankMovement(rows: PlayerStats[], matches: Match[], tournaments: Tournament[]) {
-  const tournament = latestCompletedRegularTournament(tournaments);
+  const tournament = latestCompletedRegularTournament(tournaments, matches);
   if (!tournament) return rows;
 
   const tournamentMatches = completedTournamentMatches(matches, tournament.id);
@@ -14,13 +14,13 @@ export function applyPlayerRankMovement(rows: PlayerStats[], matches: Match[], t
   tournamentMatches.forEach((match) => {
     addPlayerSideContribution(
       contributions,
-      [match.team_1_player_1_id, match.team_1_player_2_id],
+      playerIdsForSide(match, 1),
       match.winner_team_id === match.team_1_id,
       Number(match.team_1_games) - Number(match.team_2_games)
     );
     addPlayerSideContribution(
       contributions,
-      [match.team_2_player_1_id, match.team_2_player_2_id],
+      playerIdsForSide(match, 2),
       match.winner_team_id === match.team_2_id,
       Number(match.team_2_games) - Number(match.team_1_games)
     );
@@ -42,7 +42,7 @@ export function applyPlayerRankMovement(rows: PlayerStats[], matches: Match[], t
 }
 
 export function applyTeamRankMovement(rows: TeamStats[], matches: Match[], tournaments: Tournament[]) {
-  const tournament = latestCompletedRegularTournament(tournaments);
+  const tournament = latestCompletedRegularTournament(tournaments, matches);
   if (!tournament) return rows;
 
   const rankedRows = rows.filter((row) => row.team.is_active !== false);
@@ -85,13 +85,25 @@ export function applyTeamRankMovement(rows: TeamStats[], matches: Match[], tourn
   return rows.map((row) => movementByTeam.get(row.team.id) ?? row);
 }
 
-function latestCompletedRegularTournament(tournaments: Tournament[]) {
+function latestCompletedRegularTournament(tournaments: Tournament[], matches: Match[]) {
+  const tournamentIdsWithResults = new Set(
+    matches
+      .filter((match) => match.team_1_games !== null && match.team_2_games !== null)
+      .map((match) => match.tournament_id)
+  );
   return [...tournaments]
-    .filter((tournament) => tournament.status === "completed" && tournament.tournament_format === "regular")
+    .filter(
+      (tournament) =>
+        tournament.status === "completed" &&
+        tournament.tournament_format === "regular" &&
+        tournamentIdsWithResults.has(tournament.id)
+    )
     .sort((first, second) => {
       const firstDate = new Date(first.end_date ?? first.start_date).getTime();
       const secondDate = new Date(second.end_date ?? second.start_date).getTime();
-      return secondDate - firstDate || new Date(second.start_date).getTime() - new Date(first.start_date).getTime();
+      return secondDate - firstDate ||
+        new Date(second.start_date).getTime() - new Date(first.start_date).getTime() ||
+        new Date(second.created_at).getTime() - new Date(first.created_at).getTime();
     })[0];
 }
 
@@ -121,6 +133,17 @@ function addPlayerSideContribution(
   points: number
 ) {
   playerIds.filter(Boolean).forEach((playerId) => addContribution(contributions, playerId, won, points));
+}
+
+function playerIdsForSide(match: Match, side: 1 | 2) {
+  const snapshotIds = side === 1
+    ? [match.team_1_player_1_id, match.team_1_player_2_id]
+    : [match.team_2_player_1_id, match.team_2_player_2_id];
+  const team = side === 1 ? match.team_1 : match.team_2;
+  const playerIds = snapshotIds.filter(Boolean).length
+    ? snapshotIds
+    : [team?.player_1_id, team?.player_2_id];
+  return playerIds.filter((playerId): playerId is string => Boolean(playerId));
 }
 
 function addContribution(

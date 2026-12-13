@@ -26,11 +26,11 @@ export function TeamLeaderboard({ rows, limit, showRating = false }: { rows: Tea
               key={row.team.id}
               className={`leaderboard-row rank-row rank-row--${index + 1} grid ${showRating ? "leaderboard-grid--rated grid-cols-[56px_260px_repeat(14,72px)]" : "leaderboard-grid--standard grid-cols-[56px_260px_repeat(13,72px)]"} border-b border-slate-100 transition last:border-b-0 hover:bg-emerald-50/60`}
             >
-              <RankCell index={index} movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} />
+              <RankCell index={index} />
               <div className="leaderboard-identity flex min-w-0 items-center gap-3 p-3">
                 <TeamAvatar team={row.team} size={42} />
                 <div className="min-w-0">
-                  <p className="truncate font-black text-slate-950">{teamLabel(row.team)}</p>
+                  <p className="flex min-w-0 items-center gap-1.5 font-black text-slate-950"><span className="truncate">{teamLabel(row.team)}</span><RankMovement movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} /></p>
                   <p className="truncate text-xs font-semibold text-slate-500">{row.gamesWon}-{row.gamesLost} score</p>
                 </div>
               </div>
@@ -65,11 +65,11 @@ export function PlayerLeaderboard({ rows, limit, showRating = false }: { rows: P
               key={row.player.id}
               className={`leaderboard-row rank-row rank-row--${index + 1} grid ${showRating ? "leaderboard-grid--rated grid-cols-[56px_260px_repeat(14,72px)]" : "leaderboard-grid--standard grid-cols-[56px_260px_repeat(13,72px)]"} border-b border-slate-100 transition last:border-b-0 hover:bg-emerald-50/60`}
             >
-              <RankCell index={index} movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} />
+              <RankCell index={index} />
               <div className="leaderboard-identity flex min-w-0 items-center gap-3 p-3">
                 <PlayerAvatar player={row.player} size={42} />
                 <div className="min-w-0">
-                  <p className="flex min-w-0 items-center gap-1 font-black text-slate-950"><span className="truncate">{row.player.name}</span><VerifiedPlayer player={row.player} /><ChampionEmoji champion={row.latestTournamentChampion} /><PredictionEmoji outcome={row.predictionOutcome} /></p>
+                  <p className="flex min-w-0 items-center gap-1 font-black text-slate-950"><span className="truncate">{row.player.name}</span><RankMovement movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} /><VerifiedPlayer player={row.player} /><ChampionEmoji champion={row.latestTournamentChampion} /><PredictionEmoji outcome={row.predictionOutcome} /></p>
                   <p className="truncate text-xs font-semibold text-slate-500">{row.gamesWon}-{row.gamesLost} score</p>
                 </div>
               </div>
@@ -90,11 +90,11 @@ function MobileTeamRow({ row, index, showRating }: { row: TeamStats; index: numb
   return (
     <details className={`rank-row rank-row--${index + 1} group border-b border-slate-100 last:border-b-0`}>
       <summary className="grid min-h-[66px] cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1.5 p-3 transition hover:bg-emerald-50/60 [&::-webkit-details-marker]:hidden">
-        <RankBadge index={index} movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} />
+        <RankBadge index={index} />
         <div className="flex min-w-0 items-center gap-2">
           <TeamAvatar team={row.team} size={38} />
           <div className="min-w-0">
-            <p className="truncate whitespace-nowrap text-[13px] font-black leading-none text-slate-950">{name}</p>
+            <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-black leading-none text-slate-950"><span className="truncate">{name}</span><RankMovement movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} /></p>
             <p className="truncate text-xs font-semibold text-slate-500">{row.gamesWon}-{row.gamesLost} score</p>
           </div>
         </div>
@@ -110,11 +110,11 @@ function MobilePlayerRow({ row, index, showRating }: { row: PlayerStats; index: 
   return (
     <details className={`rank-row rank-row--${index + 1} group border-b border-slate-100 last:border-b-0`}>
       <summary className="grid cursor-pointer list-none grid-cols-[auto_1fr_auto_auto] items-center gap-2 p-3 transition hover:bg-emerald-50/60 [&::-webkit-details-marker]:hidden">
-        <RankBadge index={index} movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} />
+        <RankBadge index={index} />
         <div className="flex min-w-0 items-center gap-3">
           <PlayerAvatar player={row.player} size={42} />
           <div className="min-w-0">
-            <p className="flex min-w-0 items-center gap-1 font-black text-slate-950"><span className="truncate">{row.player.name}</span><VerifiedPlayer player={row.player} /><ChampionEmoji champion={row.latestTournamentChampion} /><PredictionEmoji outcome={row.predictionOutcome} /></p>
+            <p className="flex min-w-0 items-center gap-1 font-black text-slate-950"><span className="truncate">{row.player.name}</span><RankMovement movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} /><VerifiedPlayer player={row.player} /><ChampionEmoji champion={row.latestTournamentChampion} /><PredictionEmoji outcome={row.predictionOutcome} /></p>
             <p className="truncate text-xs font-semibold text-slate-500">{row.gamesWon}-{row.gamesLost} score</p>
           </div>
         </div>
@@ -158,15 +158,23 @@ function ExpandedDetails({ href, items, title }: { href: string; items: DetailIt
   );
 }
 
-function RankCell({ index, movement, tournamentName }: { index: number; movement?: number | null; tournamentName?: string }) {
+function RankCell({ index }: { index: number }) {
   return (
     <div className="grid place-items-center p-3">
-      <RankBadge index={index} movement={movement} tournamentName={tournamentName} />
+      <RankBadge index={index} />
     </div>
   );
 }
 
-function RankBadge({ index, movement, tournamentName }: { index: number; movement?: number | null; tournamentName?: string }) {
+function RankBadge({ index }: { index: number }) {
+  return (
+    <span className={`rank-badge--${index + 1} grid h-8 w-8 place-items-center rounded-md bg-slate-100 text-sm font-black text-slate-600`}>
+      #{index + 1}
+    </span>
+  );
+}
+
+function RankMovement({ movement, tournamentName }: { movement?: number | null; tournamentName?: string }) {
   const movedUp = Number(movement) > 0;
   const movedDown = Number(movement) < 0;
   const movementLabel = movedUp
@@ -174,21 +182,15 @@ function RankBadge({ index, movement, tournamentName }: { index: number; movemen
     : movedDown
       ? `Down ${Math.abs(Number(movement))} ${Math.abs(Number(movement)) === 1 ? "rank" : "ranks"}${tournamentName ? ` after ${tournamentName}` : ""}`
       : "";
+  if (!movedUp && !movedDown) return null;
   return (
-    <span className="flex flex-col items-center gap-0.5">
-      <span className={`rank-badge--${index + 1} grid h-8 w-8 place-items-center rounded-md bg-slate-100 text-sm font-black text-slate-600`}>
-        #{index + 1}
-      </span>
-      {movedUp || movedDown ? (
-        <span
-          className={`inline-flex items-center text-[10px] font-black leading-none ${movedUp ? "text-emerald-600" : "text-red-600"}`}
-          title={movementLabel}
-          aria-label={movementLabel}
-        >
-          {movedUp ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
-          {Math.abs(Number(movement))}
-        </span>
-      ) : null}
+    <span
+      className={`inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-black leading-none ring-1 ${movedUp ? "bg-emerald-100 text-emerald-800 ring-emerald-300" : "bg-red-100 text-red-800 ring-red-300"}`}
+      title={movementLabel}
+      aria-label={movementLabel}
+    >
+      {movedUp ? <ArrowUp className="h-4 w-4 stroke-[3.5]" aria-hidden="true" /> : <ArrowDown className="h-4 w-4 stroke-[3.5]" aria-hidden="true" />}
+      <span>{Math.abs(Number(movement))}</span>
     </span>
   );
 }
