@@ -1,3 +1,4 @@
+import { PartnerFilter } from "@/components/PartnerFilter";
 import { Sections } from "@/components/Sections";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import { PlayerAvatar, TeamAvatar } from "@/components/Avatar";
 import { MatchCard } from "@/components/MatchCard";
 import { StatsGrid } from "@/components/StatsGrid";
 import { getCourtStreams, getMatches, getPlayerAwardWinners, getPlayerRatings, getPlayers, getPredictions, getTeams, getTournaments } from "@/lib/data";
-import { calculatePlayerStats } from "@/lib/scoring";
+import { calculatePlayerStats, completedMatches } from "@/lib/scoring";
 import { courtStreamUrl, teamLabel } from "@/lib/format";
 import { awardTone, formatAwardPeriod } from "@/lib/awards";
 import type { Match } from "@/lib/types";
@@ -28,6 +29,21 @@ export default async function PlayerProfilePage({ params }: { params: { id: stri
   const player = players.find((item) => item.id === params.id);
   if (!player) notFound();
   const stats = calculatePlayerStats(players, teams, matches, tournaments).find((item) => item.player.id === player.id)!;
+  // Use each match's actual pairing, including previous team names.
+  const byPartner = new Map<string, {id:string; name:string; played:number; wins:number; draws:number}>();
+  const names = new Map(players.map(p => [p.id,p.name]));
+  for (const m of completedMatches(matches)) {
+    if (!m.team_1 || !m.team_2) continue;
+    for (const [team, teamId] of [[m.team_1,m.team_1_id],[m.team_2,m.team_2_id]] as const) {
+      if (team.player_1_id !== player.id && team.player_2_id !== player.id) continue;
+      const id = (team.player_1_id === player.id ? team.player_2_id : team.player_1_id) || "unknown";
+      const row = byPartner.get(id) ?? {id,name:names.get(id) || "Unknown partner",played:0,wins:0,draws:0};
+      row.played++;
+      if (m.winner_team_id === teamId) row.wins++;
+      else if (m.winner_team_id === null) row.draws++;
+      byPartner.set(id,row);
+    }
+  }
   const publishedRating = ratings.find((rating) => rating.player_id === player.id);
   const playerTeamMap = new Map(
     teams
@@ -76,10 +92,11 @@ export default async function PlayerProfilePage({ params }: { params: { id: stri
         <div className="profile-snapshot mt-5 grid grid-cols-4 divide-x divide-white/10 border-t border-white/10 pt-4">
           <HeroMetric label="Rating" value={publishedRating ? publishedRating.rating.toFixed(2) : "--"} />
           <HeroMetric label="Wins" value={String(stats.wins)} />
-          <HeroMetric label="Win rate" value={stats.played ? `${Math.round((stats.wins / stats.played) * 100)}%` : "0%"} />
+          <HeroMetric label="Overall win rate" value={stats.played ? `${Math.round((stats.wins / stats.played) * 100)}%` : "0%"} />
           <HeroMetric label="Titles" value={String(stats.titles)} />
         </div>
       </section>
+      <PartnerFilter key={player.id} rows={Array.from(byPartner.values()).sort((a,b)=>b.played-a.played || a.name.localeCompare(b.name))} />
 <Sections names={["Overview","Matches","Partners","Awards & picks"]}>
 <div className="space-y-5">      <StatsGrid stats={stats} />
       <section className="sport-card flex flex-wrap items-center justify-between gap-4 p-4">
