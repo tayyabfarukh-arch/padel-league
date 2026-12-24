@@ -1,4 +1,6 @@
 "use client";
+import { Sections } from "@/components/Sections";
+
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Minimize2, MonitorUp } from "lucide-react";
@@ -79,7 +81,7 @@ export function TournamentDashboard({
               <p className="text-[10px] font-black uppercase text-limeball">{tournament.status}</p>
               <h1 className="mt-0.5 text-xl font-black md:text-2xl">{tournament.name}</h1>
               <p className="mt-1.5 text-xs font-bold text-slate-300">
-                Group: {tournament.points_scoring_mode === "race_to" ? "race to" : "combined total"} {tournament.group_target_points} | {tournament.knockout_format === "prequarterfinal" ? `Pre-quarter-final: race to ${tournament.prequarterfinal_target_games} | ` : ""}{tournament.knockout_format !== "direct_semifinal" ? `Quarter-final: race to ${tournament.quarterfinal_target_games} | ` : ""}Final: race to {tournament.final_target_games}
+                Group: {tournament.points_scoring_mode === "race_to" ? "race to" : "combined total"} {tournament.group_target_points} | {tournament.knockout_format === "prequarterfinal" ? `Pre-quarter-final: race to ${tournament.prequarterfinal_target_games} | ` : ""}{tournament.knockout_format !== "direct_semifinal" ? `Quarter-final: race to ${tournament.quarterfinal_target_games} | ` : ""}Semifinal: race to {tournament.semifinal_target_games} | Final: race to {tournament.final_target_games}
               </p>
             </div>
             <button type="button" className="presentation-toggle" onClick={() => void togglePresentation()} title="Open Big Screen Mode">
@@ -92,6 +94,7 @@ export function TournamentDashboard({
 
         {!registrationOnly ? (
           <>
+            <Sections names={["Bracket","Group matches","Knockouts"]}>
             <TournamentJourney tournament={tournament} tournamentTeams={tournamentTeams} matches={matches} presentationMode={isPresenting} />
 
             <TournamentGroups
@@ -102,6 +105,8 @@ export function TournamentDashboard({
               allowScoreEntry={allowScoreEntry}
             />
 
+            <div className="space-y-3">
+            {!matches.some(m=>m.stage!=="group")&&<p className="sport-card p-5">Knockout matches haven’t been scheduled yet.</p>}
             {(["prequarterfinal", "quarterfinal", "semifinal", "final", "third_place"] as const).map((stage) => {
               const stageMatches = matches
                 .filter((match) => match.stage === stage)
@@ -130,6 +135,7 @@ export function TournamentDashboard({
                 </details>
               );
             })}
+            </div></Sections>
           </>
         ) : null}
       </div>

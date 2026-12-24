@@ -377,9 +377,7 @@ summary.section-bar {
   background: #fffdf7;
 }
 
-.rank-row:nth-child(even) {
-  background: #f8faf9;
-}
+
 
 .rank-row {
   animation: row-reveal 360ms ease both;
@@ -1150,35 +1148,17 @@ details[open] > :not(summary) {
   to { opacity: 1; transform: scale(1); }
 }
 
-.rank-row--1 {
-  background: #fff9df !important;
-  box-shadow: inset 4px 0 0 #d7a72d;
-}
 
-.rank-row--2 {
-  background: #f5f7f8 !important;
-  box-shadow: inset 4px 0 0 #94a3b8;
-}
 
-.rank-row--3 {
-  background: #fff7f0 !important;
-  box-shadow: inset 4px 0 0 #b97845;
-}
 
-.rank-badge--1 {
-  background: #d7a72d !important;
-  color: white !important;
-}
 
-.rank-badge--2 {
-  background: #94a3b8 !important;
-  color: white !important;
-}
 
-.rank-badge--3 {
-  background: #b97845 !important;
-  color: white !important;
-}
+
+
+
+
+
+
 
 @media (max-width: 640px) {
   .home-hero {

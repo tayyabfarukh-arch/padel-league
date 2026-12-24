@@ -1,7 +1,8 @@
+import { FindRows } from "@/components/FindRows";
 import Link from "next/link";
 import { Activity, Award, Star } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { PlayerLeaderboard } from "@/components/Leaderboard";
+import { PlayerLeaderboard, RecordStrip } from "@/components/Leaderboard";
 import { getMatches, getPlayerRatings, getPlayers, getPredictions, getTournamentTeams, getTournaments } from "@/lib/data";
 import { applyLatestPredictionOutcomes } from "@/lib/prediction-outcomes";
 import { applyPlayerRankMovement } from "@/lib/rank-movement";
@@ -36,7 +37,8 @@ export default async function PlayersPage() {
           <div className="flex flex-wrap gap-2 self-start"><Link href="/awards" className="btn-secondary"><Award className="h-4 w-4" /> Awards</Link><Link href="/performance" className="btn-secondary"><Activity className="h-4 w-4" /> Performance</Link><Link href="/ratings" className="btn-primary"><Star className="h-4 w-4" /> Rate players</Link></div>
         </div>
       </section>
-      <PlayerLeaderboard rows={rows} showRating />
+      <RecordStrip rows={rows} />
+      <FindRows label="Find a player"><PlayerLeaderboard rows={rows} showRating /></FindRows>
     </div>
   );
 }

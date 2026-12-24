@@ -1,8 +1,10 @@
 "use client";
 
+import { FindRows } from "@/components/FindRows";
+
 import { useState } from "react";
 import type { TeamStats } from "@/lib/types";
-import { TeamLeaderboard } from "./Leaderboard";
+import { TeamLeaderboard, RecordStrip } from "./Leaderboard";
 
 type TeamView = "active" | "inactive" | "all";
 
@@ -39,8 +41,9 @@ export function TeamLeaderboardFilter({ rows }: { rows: TeamStats[] }) {
         </div>
       </section>
 
+      <RecordStrip rows={visibleRows} />
       {visibleRows.length ? (
-        <TeamLeaderboard rows={visibleRows} showRating />
+        <FindRows key={view} label="Find a team or partner"><TeamLeaderboard rows={visibleRows} showRating /></FindRows>
       ) : (
         <div className="sport-card p-5 text-sm font-bold text-slate-500">No {view} teams to display.</div>
       )}
