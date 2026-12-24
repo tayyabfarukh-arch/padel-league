@@ -2,7 +2,7 @@ import { FindRows } from "@/components/FindRows";
 import Link from "next/link";
 import { EmptyState } from "@/components/EmptyState";
 import { TournamentCover } from "@/components/Avatar";
-import { getAmericanoMatches, getHistoryMatches, getTournamentPlayers, getTournamentTeams, getTournaments } from "@/lib/data";
+import { getHistoryAmericano, getHistoryMatches, getTournamentPlayers, getHistoryEntries, getTournaments } from "@/lib/data";
 import { calculateSinglesAmericanoStandings, calculateTeamAmericanoStandings } from "@/lib/americano-scoring";
 import { teamLabel } from "@/lib/format";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function TournamentHistoryPage() {
-  const [tournaments, allTournamentPlayers, allTournamentTeams, matches, americanoMatches] = await Promise.all([getTournaments(), getTournamentPlayers(), getTournamentTeams(), getHistoryMatches(false), getAmericanoMatches()]);
+  const [tournaments, allTournamentPlayers, allTournamentTeams, matches, americanoMatches] = await Promise.all([getTournaments(), getTournamentPlayers(), getHistoryEntries(), getHistoryMatches(false), getHistoryAmericano()]);
   const completed = tournaments.filter((tournament) => tournament.status === "completed");
   if (!completed.length) return <EmptyState title="No completed tournaments yet" body="Close a tournament in Admin and it will appear here." />;
 

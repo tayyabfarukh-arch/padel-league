@@ -297,24 +297,91 @@ export async function getHistoryMatches(withRatings = true): Promise<Match[]> {
   const fetchRows = async () => {
     const ids = await getSelectedTournamentIds();
     if (ids && !ids.length) return [] as Match[];
-    const teams = "*,team_1:teams!matches_team_1_id_fkey(*),team_2:teams!matches_team_2_id_fkey(*)";
+    const columns = "*";
     const events = "rating_events:rating_events!rating_events_match_id_fkey(player_id,rating_before,rating_change,rating_after,reason,rated_matches_before,provisional_before,created_at)";
-    let query = client.from("matches").select(withRatings ? teams + "," + events : teams)
+    let query = client.from("matches").select(withRatings ? columns + "," + events : columns)
       .order("played_at", { ascending:false, nullsFirst:false });
     if (ids) query = query.in("tournament_id",ids);
     const {data,error} = await query;
     if (error) throw error;
     return (data ?? []) as unknown as Match[];
   };
-  const [rows, players] = await Promise.all([fetchRows(), rosterIndex()]);
+  const [rows, players, teams] = await Promise.all([fetchRows(), rosterIndex(), teamIndex()]);
   // Preserve the original embedded query if a roster is incomplete or exceeds the API row limit.
-  if (rows.some(m => [m.team_1_player_1_id,m.team_1_player_2_id,m.team_2_player_1_id,m.team_2_player_2_id]
+  if (rows.some(m => !teams.has(m.team_1_id) || !teams.has(m.team_2_id) || [m.team_1_player_1_id,m.team_1_player_2_id,m.team_2_player_1_id,m.team_2_player_2_id]
     .some(id => id && !players.has(id)))) return getMatches();
   return rows.map(m => normalizeMatchRoster({
     ...m,
+    team_1:teams.get(m.team_1_id),
+    team_2:teams.get(m.team_2_id),
     team_1_player_1:players.get(m.team_1_player_1_id),
     team_1_player_2:players.get(m.team_1_player_2_id),
     team_2_player_1:players.get(m.team_2_player_1_id),
     team_2_player_2:players.get(m.team_2_player_2_id)
+  }));
+}
+
+const teamIndex = cache(async () => {
+  noStore();
+  if (!supabase) return new Map<string, Team>();
+  const client = supabase;
+  const [{data,error},players] = await Promise.all([
+    client.from("teams").select("*").order("created_at",{ascending:false}), rosterIndex()
+  ]);
+  if (error) throw error;
+  const teams = new Map<string,Team>();
+  for (const team of (data ?? []) as Team[]) {
+    teams.set(team.id,{...team,player_1:players.get(team.player_1_id),player_2:players.get(team.player_2_id)});
+  }
+  return teams;
+});
+
+export async function getHistoryTeams() {
+  return Array.from((await teamIndex()).values());
+}
+
+export async function getHistoryEntries():Promise<TournamentTeam[]> {
+  noStore();
+  if (!supabase) return [];
+  const client = supabase;
+  const fetchRows = async () => {
+    const ids = await getSelectedTournamentIds();
+    if (ids && !ids.length) return [];
+    let query = client.from("tournament_teams").select("*").order("created_at",{ascending:true});
+    if (ids) query = query.in("tournament_id",ids);
+    const {data,error} = await query;
+    if (error) throw error;
+    return (data ?? []) as TournamentTeam[];
+  };
+  const [rows,teams,players] = await Promise.all([fetchRows(),teamIndex(),rosterIndex()]);
+  if (rows.some(r=>!teams.has(r.team_id)||!players.has(r.player_1_id)||!players.has(r.player_2_id))) return getTournamentTeams();
+  return rows.map(r=>normalizeTournamentTeamRoster({...r,team:teams.get(r.team_id),
+    player_1:players.get(r.player_1_id),player_2:players.get(r.player_2_id)}));
+}
+
+export async function getHistoryAmericano():Promise<AmericanoMatch[]> {
+  noStore();
+  if (!supabase) return [];
+  const client = supabase;
+  const fetchRows = async () => {
+    const ids = await getSelectedTournamentIds();
+    if (ids && !ids.length) return [];
+    let query = client.from("americano_matches").select("*").order("round_number").order("court_number");
+    if (ids) query = query.in("tournament_id",ids);
+    const {data,error} = await query;
+    if (error?.code === "42P01" || error?.code === "PGRST205") return [];
+    if (error) throw error;
+    return (data ?? []) as AmericanoMatch[];
+  };
+  const [rows,teams,players] = await Promise.all([fetchRows(),teamIndex(),rosterIndex()]);
+  if (rows.some(r=>[r.side_1_team_id,r.side_2_team_id].some(id=>id&&!teams.has(id)) ||
+    [r.side_1_player_1_id,r.side_1_player_2_id,r.side_2_player_1_id,r.side_2_player_2_id].some(id=>id&&!players.has(id)))) return getAmericanoMatches();
+  return rows.map(r=>({...r,
+    side_1_team:teams.get(r.side_1_team_id ?? "") ?? null,
+    side_2_team:teams.get(r.side_2_team_id ?? "") ?? null,
+    side_1_player_1:players.get(r.side_1_player_1_id ?? "") ?? null,
+    side_1_player_2:players.get(r.side_1_player_2_id ?? "") ?? null,
+    side_2_player_1:players.get(r.side_2_player_1_id ?? "") ?? null,
+    side_2_player_2:players.get(r.side_2_player_2_id ?? "") ?? null
   }));
 }

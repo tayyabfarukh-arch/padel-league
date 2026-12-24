@@ -21,8 +21,8 @@ export function RecordStrip({rows}:{rows:Standing[]}){
       if(!high)return null;
       return <article key={key}>
         <div><Icon size={15}/>{title}</div>
-        <div><Portrait row={tied[0]} size={34}/><Link href={profile(tied[0])}>{label(tied[0])}</Link><strong>{high}</strong></div>
-        {tied.length>1&&<details><summary>{tied.length-1} more tied</summary>{tied.slice(1).map(s=><Link key={profile(s)} href={profile(s)}>{label(s)}</Link>)}</details>}
+        <div><Portrait row={tied[0]} size={34}/><Link prefetch={false} href={profile(tied[0])}>{label(tied[0])}</Link><strong>{high}</strong></div>
+        {tied.length>1&&<details><summary>{tied.length-1} more tied</summary>{tied.slice(1).map(s=><Link prefetch={false} key={profile(s)} href={profile(s)}>{label(s)}</Link>)}</details>}
       </article>
     })}
   </section>;
@@ -69,7 +69,7 @@ function Board({rows,title,rating,matches}:{rows:Standing[];title:string;rating:
         <summary className="standing-line">
           <RankBadge index={index} movement={s.rankMovement} tournamentName={s.rankMovementTournamentName}/>
           <span className="competitor"><Portrait row={s}/>
-            <span><span className="identity"><Link title={name} href={profile(s)}>{name}</Link>
+            <span><span className="identity"><Link prefetch={false} title={name} href={profile(s)}>{name}</Link>
               {"player" in s&&<><VerifiedPlayer player={s.player}/><ChampionEmoji champion={s.latestTournamentChampion}/><PredictionEmoji outcome={s.predictionOutcome}/></>}
             </span><small>{partners||s.gamesWon+" for · "+s.gamesLost+" against"}</small></span>
           </span>
@@ -80,7 +80,7 @@ function Board({rows,title,rating,matches}:{rows:Standing[];title:string;rating:
           <ChevronDown size={16} aria-label="Show statistics"/>
         </summary>
         <div className="stat-breakdown">
-          <Link href={profile(s)}>{name} ↗</Link>
+          <Link prefetch={false} href={profile(s)}>{name} ↗</Link>
           {games&&"team" in s&&<Form teamId={s.team.id} games={games}/>}
           <dl>{record.map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
         </div>

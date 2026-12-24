@@ -6,7 +6,7 @@ import { Activity, Award, CheckCircle2, ShieldCheck, Target, Trophy, XCircle } f
 import { PlayerAvatar, TeamAvatar } from "@/components/Avatar";
 import { MatchCard } from "@/components/MatchCard";
 import { StatsGrid } from "@/components/StatsGrid";
-import { getCourtStreams, getHistoryMatches, getPlayerAwardWinners, getPlayerRatings, getHistoryPlayers, getPredictions, getTeams, getTournaments } from "@/lib/data";
+import { getCourtStreams, getHistoryMatches, getPlayerAwardWinners, getPlayerRatings, getHistoryPlayers, getPredictions, getHistoryTeams, getTournaments } from "@/lib/data";
 import { calculatePlayerStats, completedMatches } from "@/lib/scoring";
 import { courtStreamUrl, teamLabel } from "@/lib/format";
 import { awardTone, formatAwardPeriod } from "@/lib/awards";
@@ -18,7 +18,7 @@ export const revalidate = 0;
 export default async function PlayerProfilePage({ params }: { params: { id: string } }) {
   const [players, teams, matches, tournaments, courtStreams, awards, predictions, ratings] = await Promise.all([
     getHistoryPlayers(),
-    getTeams(true),
+    getHistoryTeams(),
     getHistoryMatches(),
     getTournaments(),
     getCourtStreams(),
