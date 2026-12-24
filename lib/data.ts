@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { unstable_noStore as noStore } from "next/cache";
 import { getSelectedFriendCircle } from "./friend-circle-server";
 import { supabase } from "./supabase";
 import type { AmericanoMatch, AwardCycle, AwardWinner, CourtStream, Match, Player, PlayerRating, Prediction, PublishedAwardVoteTotal, Team, Tournament, TournamentPlayer, TournamentTeam } from "./types";
 
 const teamSelect = "*, player_1:players!teams_player_1_id_fkey(*), player_2:players!teams_player_2_id_fkey(*)";
-const matchSelect = `*, team_1:teams!matches_team_1_id_fkey(${teamSelect}), team_2:teams!matches_team_2_id_fkey(${teamSelect}), team_1_player_1:players!matches_team_1_player_1_id_fkey(*), team_1_player_2:players!matches_team_1_player_2_id_fkey(*), team_2_player_1:players!matches_team_2_player_1_id_fkey(*), team_2_player_2:players!matches_team_2_player_2_id_fkey(*), rating_events:rating_events!rating_events_match_id_fkey(player_id,rating_before,rating_change,rating_after,reason,rated_matches_before,provisional_before,created_at)`;
+const matchSelect = `*, team_1:teams!matches_team_1_id_fkey(*), team_2:teams!matches_team_2_id_fkey(*), team_1_player_1:players!matches_team_1_player_1_id_fkey(*), team_1_player_2:players!matches_team_1_player_2_id_fkey(*), team_2_player_1:players!matches_team_2_player_1_id_fkey(*), team_2_player_2:players!matches_team_2_player_2_id_fkey(*), rating_events:rating_events!rating_events_match_id_fkey(player_id,rating_before,rating_change,rating_after,reason,rated_matches_before,provisional_before,created_at)`;
 const americanoMatchSelect = `*, side_1_team:teams!americano_matches_side_1_team_id_fkey(${teamSelect}), side_2_team:teams!americano_matches_side_2_team_id_fkey(${teamSelect}), side_1_player_1:players!americano_matches_side_1_player_1_id_fkey(*), side_1_player_2:players!americano_matches_side_1_player_2_id_fkey(*), side_2_player_1:players!americano_matches_side_2_player_1_id_fkey(*), side_2_player_2:players!americano_matches_side_2_player_2_id_fkey(*)`;
 const tournamentSelect =
   "*, champion:teams!tournaments_champion_team_id_fkey(*, player_1:players!teams_player_1_id_fkey(*), player_2:players!teams_player_2_id_fkey(*)), runner_up:teams!tournaments_runner_up_team_id_fkey(*, player_1:players!teams_player_1_id_fkey(*), player_2:players!teams_player_2_id_fkey(*)), third_place:teams!tournaments_third_place_team_id_fkey(*, player_1:players!teams_player_1_id_fkey(*), player_2:players!teams_player_2_id_fkey(*))";
@@ -76,7 +77,7 @@ export async function getTournamentTeams(tournamentId?: string) {
   if (!supabase) return [] as TournamentTeam[];
   let query = supabase
     .from("tournament_teams")
-    .select(`*, team:teams(${teamSelect}), player_1:players!tournament_teams_player_1_id_fkey(*), player_2:players!tournament_teams_player_2_id_fkey(*)`)
+    .select(`*, team:teams(*), player_1:players!tournament_teams_player_1_id_fkey(*), player_2:players!tournament_teams_player_2_id_fkey(*)`)
     .order("created_at", { ascending: true });
   if (tournamentId) query = query.eq("tournament_id", tournamentId);
   if (!tournamentId) {
@@ -209,12 +210,12 @@ export async function getTournament(id: string) {
   return data as Tournament;
 }
 
-export async function getPredictions(tournamentId?: string) {
+export async function getPredictions(tournamentId?: string, includeTeams = true) {
   noStore();
   if (!supabase) return [] as Prediction[];
   let query = supabase
     .from("predictions")
-    .select(`*, predicted_team:teams(${teamSelect})`)
+    .select(includeTeams ? `*, predicted_team:teams(${teamSelect})` : "*")
     .order("created_at", { ascending: true });
   if (tournamentId) query = query.eq("tournament_id", tournamentId);
   if (!tournamentId) {
@@ -226,7 +227,7 @@ export async function getPredictions(tournamentId?: string) {
   }
   const { data, error } = await query;
   if (error) throw error;
-  return data as Prediction[];
+  return data as unknown as Prediction[];
 }
 
 export async function getAwardCycles() {
@@ -263,7 +264,7 @@ export async function getPlayerAwardWinners(playerId: string) {
   return data as AwardWinner[];
 }
 
-async function getSelectedTournamentIds() {
+const getSelectedTournamentIds = cache(async function getSelectedTournamentIds() {
   const circle = getSelectedFriendCircle();
   if (circle === "overall") return null;
   if (!supabase) return [] as string[];
@@ -275,4 +276,45 @@ async function getSelectedTournamentIds() {
 
   if (error) throw error;
   return data.map((row) => row.id as string);
+});
+
+// Shared only during one server render. No live results or circle choices are cached across visits.
+const rosterIndex = cache(async () => {
+  const players = await getPlayers(true);
+  return new Map(players.map(p => [p.id,p]));
+});
+
+export async function getHistoryPlayers() {
+  return Array.from((await rosterIndex()).values()).filter(p => p.is_active);
+}
+
+// Historical pages use the four players recorded at match time, not the current roster.
+// Keep rating events only where ranking changes or match details are displayed.
+export async function getHistoryMatches(withRatings = true): Promise<Match[]> {
+  noStore();
+  if (!supabase) return [];
+  const client = supabase;
+  const fetchRows = async () => {
+    const ids = await getSelectedTournamentIds();
+    if (ids && !ids.length) return [] as Match[];
+    const teams = "*,team_1:teams!matches_team_1_id_fkey(*),team_2:teams!matches_team_2_id_fkey(*)";
+    const events = "rating_events:rating_events!rating_events_match_id_fkey(player_id,rating_before,rating_change,rating_after,reason,rated_matches_before,provisional_before,created_at)";
+    let query = client.from("matches").select(withRatings ? teams + "," + events : teams)
+      .order("played_at", { ascending:false, nullsFirst:false });
+    if (ids) query = query.in("tournament_id",ids);
+    const {data,error} = await query;
+    if (error) throw error;
+    return (data ?? []) as unknown as Match[];
+  };
+  const [rows, players] = await Promise.all([fetchRows(), rosterIndex()]);
+  // Preserve the original embedded query if a roster is incomplete or exceeds the API row limit.
+  if (rows.some(m => [m.team_1_player_1_id,m.team_1_player_2_id,m.team_2_player_1_id,m.team_2_player_2_id]
+    .some(id => id && !players.has(id)))) return getMatches();
+  return rows.map(m => normalizeMatchRoster({
+    ...m,
+    team_1_player_1:players.get(m.team_1_player_1_id),
+    team_1_player_2:players.get(m.team_1_player_2_id),
+    team_2_player_1:players.get(m.team_2_player_1_id),
+    team_2_player_2:players.get(m.team_2_player_2_id)
+  }));
 }

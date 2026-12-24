@@ -4,27 +4,24 @@ import { EmptyState } from "@/components/EmptyState";
 import { Scoreboard, Spotlight } from "@/components/Matchday";
 import type { Team, Player } from "@/lib/types";
 import { PlayerAvatar, TeamAvatar } from "@/components/Avatar";
-import { getAmericanoMatches, getCourtStreams, getMatches, getPlayerRatings, getPlayers, getPredictions, getTournamentTeams, getTournaments } from "@/lib/data";
+import { getAmericanoMatches, getCourtStreams, getHistoryMatches, getPlayerRatings, getHistoryPlayers, getTournamentTeams, getTournaments } from "@/lib/data";
 import { courtStreamUrl, teamLabel, stageLabel } from "@/lib/format";
 import { calculatePlayerStats, calculateTeamStats } from "@/lib/scoring";
 import { applyPlayerRatings, applyTeamRatings } from "@/lib/ratings";
-import { applyPlayerRankMovement, applyTeamRankMovement } from "@/lib/rank-movement";
-import { applyLatestPredictionOutcomes } from "@/lib/prediction-outcomes";
 import { playersFromTeams, teamsFromTournamentTeams } from "@/lib/scope";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function Home() {
-  const [players, tournamentTeams, tournaments, matches, americanoMatches, courtStreams, ratings, predictions] = await Promise.all([
-    getPlayers(),
+  const [players, tournamentTeams, tournaments, matches, americanoMatches, courtStreams, ratings] = await Promise.all([
+    getHistoryPlayers(),
     getTournamentTeams(),
     getTournaments(),
-    getMatches(),
+    getHistoryMatches(false),
     getAmericanoMatches(),
     getCourtStreams(),
-    getPlayerRatings(),
-    getPredictions()
+    getPlayerRatings()
   ]);
   const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
   const regularTournamentTeams = tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id));
@@ -32,21 +29,8 @@ export default async function Home() {
   const scopedPlayers = playersFromTeams(players, teams, matches);
   const completed = tournaments.filter((tournament) => tournament.status === "completed" && tournament.tournament_format === "regular");
   const lastChampion = completed[0]?.champion;
-  const teamStats = applyTeamRankMovement(
-    applyTeamRatings(calculateTeamStats(teams.filter((team) => team.is_active !== false), matches, tournaments), ratings),
-    matches,
-    tournaments
-  );
-  const playerStats = applyPlayerRankMovement(
-    applyLatestPredictionOutcomes(
-      applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings),
-      predictions,
-      tournaments,
-      tournamentTeams
-    ),
-    matches,
-    tournaments
-  );
+  const teamStats = applyTeamRatings(calculateTeamStats(teams.filter(team => team.is_active !== false), matches, tournaments), ratings);
+  const playerStats = applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings);
 
   const active=tournaments.find(t=>t.status==="active");
   const next=tournaments.filter(t=>t.status==="upcoming").sort((a,b)=>a.start_date.localeCompare(b.start_date))[0];

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Activity, Award, Star } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { PlayerLeaderboard, RecordStrip } from "@/components/Leaderboard";
-import { getMatches, getPlayerRatings, getPlayers, getPredictions, getTournamentTeams, getTournaments } from "@/lib/data";
+import { getHistoryMatches, getPlayerRatings, getHistoryPlayers, getPredictions, getTournamentTeams, getTournaments } from "@/lib/data";
 import { applyLatestPredictionOutcomes } from "@/lib/prediction-outcomes";
 import { applyPlayerRankMovement } from "@/lib/rank-movement";
 import { applyPlayerRatings } from "@/lib/ratings";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function PlayersPage() {
-  const [players, tournamentTeams, matches, tournaments, ratings, predictions] = await Promise.all([getPlayers(), getTournamentTeams(), getMatches(), getTournaments(), getPlayerRatings(), getPredictions()]);
+  const [players, tournamentTeams, matches, tournaments, ratings, predictions] = await Promise.all([getHistoryPlayers(), getTournamentTeams(), getHistoryMatches(), getTournaments(), getPlayerRatings(), getPredictions(undefined, false)]);
   const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
   const teams = teamsFromTournamentTeams(tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id)));
   const scopedPlayers = playersFromTeams(players, teams, matches);
