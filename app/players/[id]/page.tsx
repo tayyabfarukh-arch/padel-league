@@ -96,6 +96,7 @@ export default async function PlayerProfilePage({ params }: { params: { id: stri
           <HeroMetric label="Titles" value={String(stats.titles)} />
         </div>
       </section>
+      <div className="min-w-0 space-y-4">
       <PartnerFilter key={player.id} rows={Array.from(byPartner.values()).sort((a,b)=>b.played-a.played || a.name.localeCompare(b.name))} />
 <Sections names={["Overview","Matches","Partners","Awards & picks"]}>
 <div className="space-y-5">      <StatsGrid stats={stats} />
@@ -161,6 +162,7 @@ export default async function PlayerProfilePage({ params }: { params: { id: stri
       </section>
 </div>
 </Sections>
+      </div>
     </div>
   );
 }
