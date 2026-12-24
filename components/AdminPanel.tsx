@@ -468,6 +468,11 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
   async function createTournament(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (form.has("auto_knockouts") && form.get("knockout_format")==="direct_semifinal" && Number(form.get("group_count"))===4) {
+      setMessageType("error");
+      setMessage("For automatic semifinals choose one or two groups. Four groups use pre-quarterfinals.");
+      return;
+    }
     if (form.get("knockout_format") === "quarterfinal" && Number(form.get("group_count")) !== 2) {
       setMessageType("error");
       setMessage("Quarter-finals require two groups with at least 4 teams in each group.");
@@ -488,6 +493,8 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
         court_count: Number(form.get("court_count")),
         group_target_points: Number(form.get("group_target_points")),
         knockout_format: form.get("knockout_format"),
+        auto_knockouts: form.has("auto_knockouts"),
+        auto_third_place: form.has("auto_knockouts") && form.has("auto_third_place"),
         prequarterfinal_target_games: Number(form.get("prequarterfinal_target_games")),
         quarterfinal_target_games: Number(form.get("quarterfinal_target_games")),
         semifinal_target_games: Number(form.get("semifinal_target_games")),
@@ -617,6 +624,11 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
     const finalTargetGames = Number(form.get("final_target_games"));
     const thirdPlaceTargetGames = Number(form.get("third_place_target_games"));
     const knockoutFormat = String(form.get("knockout_format"));
+    if (form.has("auto_knockouts") && knockoutFormat==="direct_semifinal" && groupCount===4) {
+      setMessageType("error");
+      setMessage("For automatic semifinals choose one or two groups. Four groups use pre-quarterfinals.");
+      return;
+    }
     if (!Number.isInteger(courtCount) || courtCount < 1 || courtCount > 20) {
       setMessageType("error");
       setMessage("Enter a number of courts between 1 and 20.");
@@ -651,6 +663,8 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
           points_scoring_mode: form.get("points_scoring_mode"),
           group_target_points: groupTargetPoints,
           knockout_format: knockoutFormat,
+          auto_knockouts: form.has("auto_knockouts"),
+          auto_third_place: form.has("auto_knockouts") && form.has("auto_third_place"),
           prequarterfinal_target_games: prequarterfinalTargetGames,
           quarterfinal_target_games: quarterfinalTargetGames,
           semifinal_target_games: semifinalTargetGames,
@@ -1784,6 +1798,7 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
             <Select name="group_count" label="Group setup" options={[["1", "One group"], ["2", "Two groups (A and B)"], ["4", "Four groups (A, B, C and D)"]]} />
             <Select name="points_scoring_mode" label="Group points scoring rule" options={[["race_to", "Race to target (example: 20-19)"], ["fixed_total", "Fixed combined total (example: 12-8 = 20)"]]} />
             <Select name="knockout_format" label="Knockout format" options={[["direct_semifinal", "Direct semifinals"], ["quarterfinal", "Quarter-finals then semifinals"], ["prequarterfinal", "Pre-quarter-finals, quarter-finals, then semifinals"]]} />
+            <ProgressionOptions />
             <NumberField name="court_count" label="Number of courts" defaultValue={4} max={20} />
             <input className="field" name="start_date" type="date" required />
             <div className="grid grid-cols-2 gap-3">
@@ -1841,6 +1856,7 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
                   options={[["direct_semifinal", "Direct semifinals"], ["quarterfinal", "Quarter-finals then semifinals"], ["prequarterfinal", "Pre-quarter-finals, quarter-finals, then semifinals"]]}
                 />
               </div>
+              {teamTournament?.tournament_format==="regular" && <ProgressionOptions key={teamTournament.id} event={teamTournament} />}
               <div>
                 <NumberField key={`group-target-${teamTournamentId}`} name="group_target_points" label="Group points target" defaultValue={teamTournament?.group_target_points ?? 15} max={100} />
               </div>
@@ -2471,7 +2487,9 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
               </button>
             </div>
             <p className="text-xs font-semibold text-slate-500">
-              {knockoutTournament?.knockout_format === "prequarterfinal"
+              {knockoutTournament?.auto_knockouts
+                ? "Automatic progression is on. All results in a round must be saved first. If the draw pauses, check group assignments, missing games and tied rankings before using the manual buttons. Review later fixtures before correcting earlier results. Close the event after the final."
+                : knockoutTournament?.knockout_format === "prequarterfinal"
                 ? "Flow: finish all four groups, create eight pre-quarter-finals, then create Q1 (PQF1 vs PQF6), Q2 (PQF2 vs PQF5), Q3 (PQF3 vs PQF8), Q4 (PQF4 vs PQF7), followed by SF1 (Q1 vs Q2) and SF2 (Q3 vs Q4)."
                 : knockoutTournament?.knockout_format === "quarterfinal"
                 ? "Flow: finish group scores, create quarter-finals, enter all four results, create semifinals (Q1 vs Q3 and Q2 vs Q4), then create the final."
@@ -2733,4 +2751,22 @@ function FileField({ name, label, required = false }: { name: string; label: str
 
 function emptyToNull(value: FormDataEntryValue | null) {
   return value ? String(value) : null;
+}
+
+function ProgressionOptions({event}:{event?:Tournament}) {
+  const [enabled,setEnabled] = useState(event ? Boolean(event.auto_knockouts) : true);
+  return <fieldset className="sport-card space-y-3 p-4 sm:col-span-2">
+    <label className="flex items-center gap-3 text-sm font-bold">
+      <input className="h-5 w-5 accent-lime-400" type="checkbox" name="auto_knockouts" checked={enabled}
+        onChange={e=>setEnabled(e.target.checked)} /> Automatically generate knockout matches
+    </label>
+    <label className={"flex items-center gap-3 text-sm font-bold"+(enabled?"":" opacity-50")}>
+      <input className="h-5 w-5 accent-lime-400" type="checkbox" name="auto_third_place" disabled={!enabled}
+        defaultChecked={Boolean(event?.auto_third_place)} /> Automatically generate third-place match
+    </label>
+    <p className="text-xs leading-5" style={{color:"var(--muted)"}}>
+      For active tournaments, save the full group schedule before scoring. The last result in each round creates the next one.
+      Enabling this after a round has finished requires creating that round’s next fixtures manually. Close the tournament yourself after the final.
+    </p>
+  </fieldset>;
 }
