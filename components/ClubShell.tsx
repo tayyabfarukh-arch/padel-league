@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Activity, ArrowUpRight, Award, CalendarDays, ChartNoAxesColumn, CircleUserRound, Handshake, History, LayoutGrid, Menu, Radio, Shield, ShieldCheck, Star, Trophy, Users, Vote, X } from "lucide-react";
 import { FriendCircleSelector } from "./FriendCircleSelector";
 import type { FriendCircle } from "@/lib/friend-circles";
-import { NightMode } from "./NightMode";
+
 
 const groups = [
  ["Matchday", [["Overview","/",LayoutGrid],["Live matches","/current",Radio],["Upcoming","/upcoming",CalendarDays],["Results & history","/tournaments",History],["Predictions","/predictions",Vote]]],
@@ -20,9 +20,9 @@ export function ClubShell({circle,children}:{circle:FriendCircle;children:React.
  const drawer=useRef<HTMLDialogElement>(null);
  const current=routes.find(([,url])=>path===url||path.startsWith(url+"/"));
  useEffect(()=>{drawer.current?.close()},[path]);
- const brand=<Link href="/" className="pn-logo" onClick={()=>drawer.current?.close()}>
+ const brand=<Link href="/" className="pn-logo" aria-label="PPC · Pakistan Padel Community" onClick={()=>drawer.current?.close()}>
    <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M2 36 14 4h16C46 4 39 27 24 27h-7l3-8h5c5 0 6-7 2-7h-7l-9 24Z"/><circle cx="24" cy="34" r="4" fill="currentColor"/></svg>
-   <span>PADEL <em>NIGHT</em><small>Pakistan Padel Community</small></span></Link>;
+   <span>PPC<small>Pakistan Padel Community</small></span></Link>;
  const menu=<nav aria-label="All pages">{groups.map(([title,links])=><div key={title}><small>{title}</small>{links.map(([label,url,Icon])=>
    <Link key={url} aria-current={current?.[1]===url?"page":undefined} href={url} onClick={()=>drawer.current?.close()}><Icon size={18}/>{label}</Link>)}</div>)}</nav>;
  return <div className="club">
@@ -35,7 +35,7 @@ export function ClubShell({circle,children}:{circle:FriendCircle;children:React.
       <button className="open-menu" aria-label="Open navigation" onClick={()=>drawer.current?.showModal()}><Menu/></button>
       <div className="crumb"><ChartNoAxesColumn size={19}/> {current?.[0] || "Padel Night"}</div>
       <div className="small-brand">{brand}</div>
-      <FriendCircleSelector selected={circle}/><NightMode/>
+      <FriendCircleSelector selected={circle}/>
       <Link href="/account" aria-label="My account"><CircleUserRound size={22}/></Link>
     </header>
     <main className="page-shell">{children}</main>
