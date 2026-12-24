@@ -26,17 +26,17 @@ async function main(){
  assert.equal((await payload(event,[ab]))[0].id,(await payload(event,[row("B","A")]))[0].id);
  assert.equal((await payload({...event,format:"team_americano"},[ab]))[0].side_1_team_id,"A");
  assert.notEqual(fingerprint(saved),fingerprint(event));
- const buffer=await makeBook(saved,[old]);
+ const buffer=Uint8Array.from(await makeBook(saved,[old])).buffer;
  assert.deepEqual(await readBook(buffer,saved),[ab]);
  await assert.rejects(readBook(buffer,{...saved,id:"other"}));
  const book=new Workbook();await book.xlsx.load(buffer);
  const page=book.getWorksheet("Schedule");
  assert.equal(page.getCell("E2").dataValidation.type,"list");
  page.getCell("B2").value=2;
- const edited=await readBook(await book.xlsx.writeBuffer(),saved);
+ const edited=await readBook(Uint8Array.from(await book.xlsx.writeBuffer()).buffer,saved);
  assert.equal(plan(saved,edited).changes[0].action,"Move");
  page.getCell("B2").value={formula:"2+2",result:4};
- await assert.rejects(readBook(await book.xlsx.writeBuffer(),saved));
+ await assert.rejects(readBook(Uint8Array.from(await book.xlsx.writeBuffer()).buffer,saved));
  console.log("Fixture checks and Excel round trip passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
