@@ -1,0 +1,38 @@
+.layer {
+  position:fixed;
+  inset:0;
+  display:none;
+  place-items:center;
+  pointer-events:none;
+  z-index:110;
+  background:rgb(4 6 8 / 22%);
+}
+.layer[data-pending="true"], :global(.club):has([data-ppc-loading]) .layer {display:grid}
+.badge {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:14px 22px;
+  border-radius:100px;
+  border:1px solid #41494e;
+  box-shadow:0 8px 32px #0008;
+  background:#15191d;
+  color:#f4f6f7;
+  font-size:15px;
+  font-weight:700;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .badge svg {animation:roll .95s linear infinite}
+  .layer:before {
+    content:"";
+    position:absolute;
+    top:0;
+    left:0;
+    width:36%;
+    height:3px;
+    background:linear-gradient(90deg,transparent,#ccff38,transparent);
+    animation:travel 1.15s ease-in-out infinite;
+  }
+}
+@keyframes roll {to {transform:rotate(360deg)}}
+@keyframes travel {from {transform:translateX(-100%)} to {transform:translateX(280%)}}

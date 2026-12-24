@@ -1,5 +1,5 @@
 export default function Loading() {
-  return <div role="status" aria-label="Loading page" className="space-y-5 motion-safe:animate-pulse" style={{paddingBlock:16}}>
+  return <div data-ppc-loading="" aria-hidden="true" className="space-y-5 motion-safe:animate-pulse" style={{paddingBlock:16}}>
     <div style={{background:"var(--raised)",width:"38%",height:24,borderRadius:8}} />
     <div style={{background:"var(--panel)",height:132,borderRadius:18}} />
     {[75,56,68,43].map(width=><div key={width} aria-hidden="true" className="flex items-center gap-4">

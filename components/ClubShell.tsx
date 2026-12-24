@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { NavigationFeedback } from "./NavigationFeedback";
+import { Suspense, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, ArrowUpRight, Award, CalendarDays, ChartNoAxesColumn, CircleUserRound, Handshake, History, LayoutGrid, Menu, Radio, Shield, ShieldCheck, Star, Trophy, Users, Vote, X } from "lucide-react";
@@ -26,6 +27,7 @@ export function ClubShell({circle,children}:{circle:FriendCircle;children:React.
  const menu=<nav aria-label="All pages">{groups.map(([title,links])=><div key={title}><small>{title}</small>{links.map(([label,url,Icon])=>
    <Link key={url} aria-current={current?.[1]===url?"page":undefined} href={url} onClick={()=>drawer.current?.close()}><Icon size={18}/>{label}</Link>)}</div>)}</nav>;
  return <div className="club">
+  <Suspense fallback={null}><NavigationFeedback /></Suspense>
   <aside className="rail">{brand}{menu}</aside>
   <dialog ref={drawer} className="rail drawer" onClick={e=>{if(e.target===e.currentTarget)drawer.current?.close()}}>
     <div><button aria-label="Close navigation" onClick={()=>drawer.current?.close()}><X/></button>{brand}{menu}</div>
