@@ -106,7 +106,7 @@ export function TournamentDashboard({
             />
 
             <div className="space-y-3">
-            {!matches.some(m=>m.stage!=="group")&&<p className="sport-card p-5">Knockout matches haven’t been scheduled yet.</p>}
+            {!matches.some(m=>m.stage!=="group")&&<p className="sport-card p-5">{tournament.auto_knockouts ? "Knockouts will appear here after all group results are in. If the draw is still pending, contact the organizer." : "Knockout matches haven’t been scheduled yet."}</p>}
             {(["prequarterfinal", "quarterfinal", "semifinal", "final", "third_place"] as const).map((stage) => {
               const stageMatches = matches
                 .filter((match) => match.stage === stage)
