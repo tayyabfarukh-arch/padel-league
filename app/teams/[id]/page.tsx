@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { TeamAvatar } from "@/components/Avatar";
 import { MatchCard } from "@/components/MatchCard";
 import { StatsGrid } from "@/components/StatsGrid";
-import { getCourtStreams, getMatches, getTeams, getTournaments } from "@/lib/data";
+import { getCourtStreams, getHistoryMatches, getHistoryTeams, getTournaments } from "@/lib/data";
 import { headToHead, calculateTeamStats } from "@/lib/scoring";
 import { courtStreamUrl, teamLabel } from "@/lib/format";
 
@@ -13,8 +13,8 @@ export const revalidate = 0;
 
 export default async function TeamProfilePage({ params }: { params: { id: string } }) {
   const [teams, matches, tournaments, courtStreams] = await Promise.all([
-    getTeams(true),
-    getMatches(),
+    getHistoryTeams(),
+    getHistoryMatches(),
     getTournaments(),
     getCourtStreams()
   ]);

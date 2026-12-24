@@ -6,7 +6,7 @@ import { PerformanceViewTabs, type PerformanceView } from "@/components/Performa
 import { RatingJourneyChart } from "@/components/RatingJourneyChart";
 import { MovementBadge, RankingJourneyChart, type RankingJourneyPoint } from "@/components/RankingJourneyChart";
 import { SharePerformanceButton } from "@/components/SharePerformanceButton";
-import { getMatches, getPlayerRatings, getPlayers, getTournaments } from "@/lib/data";
+import { getHistoryMatches, getPlayerRatings, getHistoryPlayers, getTournaments } from "@/lib/data";
 import { teamLabel } from "@/lib/format";
 import type { Match, Player, Tournament } from "@/lib/types";
 
@@ -49,7 +49,7 @@ type RatingTierPerformance = {
 };
 
 export default async function PerformancePage({ searchParams }: { searchParams: { player?: string; tournament?: string; view?: string; journey?: string } }) {
-  const [players, tournaments, matches, playerRatings] = await Promise.all([getPlayers(), getTournaments(), getMatches(), getPlayerRatings()]);
+  const [players, tournaments, matches, playerRatings] = await Promise.all([getHistoryPlayers(), getTournaments(), getHistoryMatches(), getPlayerRatings()]);
   const playerWithHistory = players.find((player) => matches.some((match) => eventFor(match, player.id)));
   const player = players.find((item) => item.id === searchParams.player) ?? playerWithHistory ?? players[0];
 

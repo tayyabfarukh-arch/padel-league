@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PlayerAvatar } from "@/components/Avatar";
 import { Award, Shield, Swords, Trophy } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { getMatches, getPlayers, getTournamentTeams, getTournaments } from "@/lib/data";
+import { getHistoryMatches, getHistoryPlayers, getHistoryEntries, getTournaments } from "@/lib/data";
 import { calculatePlayerStats, calculateTeamStats } from "@/lib/scoring";
 import { formatPercent, teamLabel } from "@/lib/format";
 import { playersFromTeams, teamsFromTournamentTeams } from "@/lib/scope";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function RecordsPage() {
-  const [players, tournamentTeams, matches, tournaments] = await Promise.all([getPlayers(), getTournamentTeams(), getMatches(), getTournaments()]);
+  const [players, tournamentTeams, matches, tournaments] = await Promise.all([getHistoryPlayers(), getHistoryEntries(), getHistoryMatches(false), getTournaments()]);
   const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
   const teams = teamsFromTournamentTeams(tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id)));
   const scopedPlayers = playersFromTeams(players, teams, matches);

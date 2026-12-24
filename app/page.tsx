@@ -4,27 +4,24 @@ import { EmptyState } from "@/components/EmptyState";
 import { Scoreboard, Spotlight } from "@/components/Matchday";
 import type { Team, Player } from "@/lib/types";
 import { PlayerAvatar, TeamAvatar } from "@/components/Avatar";
-import { getAmericanoMatches, getCourtStreams, getMatches, getPlayerRatings, getPlayers, getPredictions, getTournamentTeams, getTournaments } from "@/lib/data";
+import { getHistoryAmericano, getCourtStreams, getHistoryMatches, getPlayerRatings, getHistoryPlayers, getHistoryEntries, getTournaments } from "@/lib/data";
 import { courtStreamUrl, teamLabel, stageLabel } from "@/lib/format";
 import { calculatePlayerStats, calculateTeamStats } from "@/lib/scoring";
 import { applyPlayerRatings, applyTeamRatings } from "@/lib/ratings";
-import { applyPlayerRankMovement, applyTeamRankMovement } from "@/lib/rank-movement";
-import { applyLatestPredictionOutcomes } from "@/lib/prediction-outcomes";
 import { playersFromTeams, teamsFromTournamentTeams } from "@/lib/scope";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function Home() {
-  const [players, tournamentTeams, tournaments, matches, americanoMatches, courtStreams, ratings, predictions] = await Promise.all([
-    getPlayers(),
-    getTournamentTeams(),
+  const [players, tournamentTeams, tournaments, matches, americanoMatches, courtStreams, ratings] = await Promise.all([
+    getHistoryPlayers(),
+    getHistoryEntries(),
     getTournaments(),
-    getMatches(),
-    getAmericanoMatches(),
+    getHistoryMatches(false),
+    getHistoryAmericano(),
     getCourtStreams(),
-    getPlayerRatings(),
-    getPredictions()
+    getPlayerRatings()
   ]);
   const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
   const regularTournamentTeams = tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id));
@@ -32,21 +29,8 @@ export default async function Home() {
   const scopedPlayers = playersFromTeams(players, teams, matches);
   const completed = tournaments.filter((tournament) => tournament.status === "completed" && tournament.tournament_format === "regular");
   const lastChampion = completed[0]?.champion;
-  const teamStats = applyTeamRankMovement(
-    applyTeamRatings(calculateTeamStats(teams.filter((team) => team.is_active !== false), matches, tournaments), ratings),
-    matches,
-    tournaments
-  );
-  const playerStats = applyPlayerRankMovement(
-    applyLatestPredictionOutcomes(
-      applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings),
-      predictions,
-      tournaments,
-      tournamentTeams
-    ),
-    matches,
-    tournaments
-  );
+  const teamStats = applyTeamRatings(calculateTeamStats(teams.filter(team => team.is_active !== false), matches, tournaments), ratings);
+  const playerStats = applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings);
 
   const active=tournaments.find(t=>t.status==="active");
   const next=tournaments.filter(t=>t.status==="upcoming").sort((a,b)=>a.start_date.localeCompare(b.start_date))[0];
@@ -91,7 +75,7 @@ export default async function Home() {
       <section className="box leaders">
         <div className="boxhead"><h2>Team rankings</h2><Link href="/teams">All teams <ArrowRight size={15}/></Link></div>
         <div className="clubrow"><span>#</span><span>Team</span><span>Wins</span><span>Pts</span><span>Rating</span></div>
-        {teamStats.slice(0,5).map((s,i)=><Link className="clubrow" key={s.team.id} href={"/teams/"+s.team.id}>
+        {teamStats.slice(0,5).map((s,i)=><Link prefetch={false} className="clubrow" key={s.team.id} href={"/teams/"+s.team.id}>
           <b>{i+1}</b><div><TeamAvatar team={s.team} size={34}/><strong>{teamLabel(s.team)}</strong></div>
           <span>{s.wins}</span><span>{s.points}</span><b>{s.rating?.toFixed(2)??"—"}</b></Link>)}
         {!teamStats.length&&<p className="p-4">No ranked teams in this circle.</p>}
@@ -101,12 +85,12 @@ export default async function Home() {
       {people.length>0&&<Spotlight people={people}/>}
       <section className="box">
         <div className="boxhead"><h2>Top players</h2><Link href="/players">View all <ArrowRight size={14}/></Link></div>
-        {playerStats.slice(0,5).map((s,i)=><Link className="mini" key={s.player.id} href={"/players/"+s.player.id}><span>{i+1}</span><PlayerAvatar player={s.player} size={33}/><b>{s.player.name}</b><strong>{s.rating?.toFixed(2)??"—"}</strong></Link>)}
+        {playerStats.slice(0,5).map((s,i)=><Link prefetch={false} className="mini" key={s.player.id} href={"/players/"+s.player.id}><span>{i+1}</span><PlayerAvatar player={s.player} size={33}/><b>{s.player.name}</b><strong>{s.rating?.toFixed(2)??"—"}</strong></Link>)}
         {!people.length&&<p className="p-4">No ranked players yet.</p>}
       </section>
       {lastChampion&&<section className="box">
         <div className="boxhead"><h2>Champions</h2><Crown size={18} color="#eab956"/></div>
-        {completed.filter(t=>t.champion).slice(0,3).map(t=><Link className="mini" href={link(t)} key={t.id}><TeamAvatar team={t.champion} size={36}/><b>{teamLabel(t.champion)}<small>{t.name}</small></b></Link>)}
+        {completed.filter(t=>t.champion).slice(0,3).map(t=><Link prefetch={false} className="mini" href={link(t)} key={t.id}><TeamAvatar team={t.champion} size={36}/><b>{teamLabel(t.champion)}<small>{t.name}</small></b></Link>)}
       </section>}
     </aside>
   </div>
