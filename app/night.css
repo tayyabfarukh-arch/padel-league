@@ -36,8 +36,7 @@ body{background:var(--base);color:var(--copy);font-family:Inter,"Helvetica Neue"
 .page-shell .match-card{border-left:4px solid var(--muted)}
 .page-shell .match-card--pending{border-left-color:var(--accent)}
 .page-shell .match-card--knockout{border-left-color:#e5b461}
-.page-shell .rank-row:nth-child(even){background:var(--raised)}
-.page-shell .rank-row:hover{background:#619e8330}
+.page-shell .rank-row:hover{background:var(--raised)}
 .page-shell .rank-row{border-color:var(--rule)}
 .honours{counter-reset:record}
 .honours .sport-card{position:relative;padding:24px;counter-increment:record}
@@ -130,9 +129,6 @@ a.line:hover{background:var(--raised)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-html:not(.day) .rank-row--1{background:#2b281c!important}
-html:not(.day) .rank-row--2{background:#242930!important}
-html:not(.day) .rank-row--3{background:#2b221f!important}
 html:not(.day) .rank-row .leaderboard-metric.text-ink{color:var(--lime)}
 html:not(.day) .match-card .uppercase.text-emerald-700{color:#69e3b2}
 html:not(.day) .match-card .uppercase.text-rose-600{color:#ff8799}

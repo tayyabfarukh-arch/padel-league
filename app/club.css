@@ -220,3 +220,82 @@ body:has(.is-presenting) .stage{margin:0}
 .excel-import th{position:sticky;top:0;background:var(--raised)}
 .excel-import h3{overflow-wrap:anywhere;font-weight:bold}
 .excel-import button:disabled{opacity:.5;cursor:wait}
+
+/* Matchday standings */
+.group-picker,.group-meter,.group-picker>div,.competitor,.identity,.record-strip article>div,.win-meter,.streak{display:flex;align-items:center}
+.group-picker,.group-meter{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.group-picker h2{font-size:22px;font-weight:800;letter-spacing:-.04em}
+.group-picker>div{gap:4px;padding:4px;border:var(--edge);border-radius:14px;background:var(--panel);flex-wrap:wrap}
+.group-picker button{padding:10px 16px;color:var(--muted);border-radius:10px;font-size:13px;font-weight:700}
+.group-picker button[aria-pressed=true]{background:var(--raised);color:var(--copy);box-shadow:inset 0 -2px var(--accent)}
+.group-meter{margin-bottom:12px;color:var(--muted);font-size:13px}
+.group-meter strong{margin-right:auto;color:var(--copy);font-size:15px}
+.group-meter progress{accent-color:var(--accent);width:104px;height:6px;border:0;border-radius:12px;overflow:hidden;background:var(--rule)}
+.group-meter progress::-webkit-progress-bar{background:var(--rule)}
+.group-meter progress::-webkit-progress-value{background:var(--accent)}
+.standings{background:var(--panel);border:var(--edge);border-radius:18px;overflow:hidden;container-type:inline-size}
+.standing-line{display:grid;align-items:center;grid-template-columns:44px minmax(0,1fr) repeat(4,minmax(42px,6%)) 142px 90px 78px 22px;padding:0 18px;text-align:center;min-height:74px;list-style:none;cursor:pointer;font-size:14px;font-weight:550}
+.standing-line::-webkit-details-marker{display:none}
+.standings details{border-top:var(--edge)}
+.standings details[open] summary>svg{transform:rotate(180deg)}
+.standing-line>svg{color:var(--muted);justify-self:end}
+.standing-line>:nth-child(2){text-align:left;padding-left:12px}
+.standing-line>:first-child{justify-self:center}
+.standing-head{font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;min-height:44px;background:var(--raised);color:var(--muted);cursor:default}
+.place-no{font-size:16px;letter-spacing:-.04em;color:var(--muted);font-weight:650;font-variant-numeric:tabular-nums}
+html:not(.day) .standing-line .text-emerald-700{color:#80e5be}
+html:not(.day) .standing-line .text-red-700{color:#ff98a6}
+.competitor{gap:12px;min-width:0}
+.competitor>span:last-child{min-width:0}
+.identity{gap:4px;font-weight:750;font-size:15px}
+.identity a,.competitor small,.record-strip article>div a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.identity a:hover,.record-strip a:hover{text-decoration:underline}
+.competitor small{font-size:12px;color:var(--muted);margin-top:2px}
+strong.key-stat{color:var(--accent);font-size:17px;letter-spacing:-.025em}
+.streak{gap:4px;justify-content:center}
+.streak i{width:21px;height:21px;font-size:10px;font-weight:800;font-style:normal;border-radius:50%;background:var(--raised);border:var(--edge);color:var(--muted);display:grid;place-items:center}
+.streak [data-result="Win"]{background:var(--lime);color:#192410;border:0}
+.streak [data-result="Loss"]{background:var(--rule);color:var(--copy)}
+.win-meter{justify-content:center;gap:9px;font-size:12px}
+.win-meter>i{background:var(--rule);width:58px;height:5px;border-radius:12px;overflow:hidden}
+.win-meter>i>i{display:block;background:var(--accent);height:100%;border-radius:inherit}
+.stat-breakdown{padding:18px 22px;background:var(--raised)}
+.stat-breakdown a{font-weight:bold;color:var(--accent)}
+.stat-breakdown dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:16px;margin-top:14px}
+.stat-breakdown dt{font-size:12px;color:var(--muted)}
+.stat-breakdown dd{font-weight:750}
+.stat-breakdown .streak{display:none}
+.record-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px;align-items:start}
+.record-strip article{padding:16px 18px;border:var(--edge);border-radius:16px;background:var(--panel)}
+.record-strip article>div{gap:10px;font-size:14px;font-weight:700}
+.record-strip article>div:first-child{font-size:11px;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin-bottom:13px}
+.record-strip article>div:first-child svg{color:var(--accent)}
+.record-strip article strong{margin-left:auto;font-size:25px;line-height:1;letter-spacing:-.05em}
+.record-strip details{margin-top:6px;font-size:12px;color:var(--muted)}
+.record-strip summary{cursor:pointer}
+.record-strip details a{display:block;padding:5px 0}
+.is-presenting .standing-line{font-size:18px}
+.is-presenting .standing-head{font-size:13px}
+.is-presenting .identity{font-size:19px}
+@container(max-width:790px){
+.standing-line{grid-template-columns:36px minmax(0,1fr) repeat(4,40px) 70px 62px 18px;padding:0 10px}
+.standing-line .wide{display:none}
+.stat-breakdown .streak{display:flex;justify-content:start;margin-top:12px}
+}
+@container(max-width:590px){
+.standing-line{grid-template-columns:29px minmax(0,1fr) 32px 30px 51px 16px;padding:0 8px;min-height:68px;font-size:13px}
+.standing-head{min-height:40px;font-size:10px}
+.standing-line .fold{display:none}
+.standing-line>:nth-child(2){padding-left:6px}
+.competitor{gap:7px}
+.identity{font-size:13px;flex-wrap:wrap;gap:2px}
+.identity a{white-space:normal;overflow-wrap:anywhere}
+.competitor small{font-size:10px}
+.place-no,strong.key-stat{font-size:14px}
+}
+@media(max-width:620px){
+.group-picker>div{width:100%}.group-picker button{flex:1;padding-inline:6px;font-size:12px}
+.group-meter progress{width:100%}
+.record-strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.record-strip article{flex:0 0 78%;scroll-snap-align:start}
+}

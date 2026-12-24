@@ -30,26 +30,10 @@ export function TournamentGroups({
 
   return (
     <div className="space-y-6">
-      {hasMultipleGroups ? (
-        <section className="sport-card flex flex-col gap-3 p-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-xs font-black uppercase text-slate-500">Group standings</p>
-            <p className="text-sm font-semibold text-slate-700">Choose a group to see its table and matches.</p>
-          </div>
-          <div className="grid w-full shrink-0 grid-cols-2 rounded-md border border-slate-200 bg-slate-50 p-1 sm:grid-cols-4 md:w-auto">
-            {groupNames.map((groupName) => (
-              <button
-                key={groupName}
-                type="button"
-                className={selectedGroup === groupName ? "btn-primary flex-1 md:min-w-24" : "btn-secondary flex-1 border-0 shadow-none md:min-w-24"}
-                onClick={() => setSelectedGroup(groupName)}
-              >
-                Group {groupName}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {hasMultipleGroups && <div className="group-picker">
+        <h2>Group standings</h2>
+        <div>{groupNames.map(g=><button type="button" key={g} aria-pressed={selectedGroup===g} onClick={()=>setSelectedGroup(g)}>Group {g}</button>)}</div>
+      </div>}
 
       {visibleGroups.map((groupName) => {
         const groupEntries = tournamentTeams.filter((entry) => entry.group_name === groupName);
@@ -66,11 +50,16 @@ export function TournamentGroups({
         const standings = calculateGroupStandings(groupTeams, groupMatches, [tournament]);
         const groupLabel = hasMultipleGroups ? `Group ${groupName}` : "Group";
 
+        const played=groupMatches.filter(m=>m.team_1_games!=null&&m.team_2_games!=null).length;
         return (
           <div key={groupName} className="space-y-6">
             <section>
-              <h2 className="section-bar">{groupLabel} standings</h2>
-              <TeamLeaderboard rows={standings} />
+              <div className="group-meter">
+                <strong>{groupLabel} · {standings.length} teams</strong>
+                <span>{played} of {groupMatches.length} matches played</span>
+                <progress value={played} max={groupMatches.length||1} aria-label="Group matches completed"/>
+              </div>
+              <TeamLeaderboard rows={standings} matches={groupMatches} />
             </section>
 
           </div>
