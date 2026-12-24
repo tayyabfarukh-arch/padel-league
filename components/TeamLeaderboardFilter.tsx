@@ -1,6 +1,9 @@
 "use client";
 
 import { FindRows } from "@/components/FindRows";
+import Link from "next/link";
+import { TeamAvatar } from "./Avatar";
+import { teamLabel } from "@/lib/format";
 import { useState } from "react";
 import type { TeamStats } from "@/lib/types";
 import { TeamLeaderboard } from "./Leaderboard";
@@ -40,6 +43,13 @@ export function TeamLeaderboardFilter({ rows }: { rows: TeamStats[] }) {
         </div>
       </section>
 
+      <div className="podium">
+        {visibleRows.slice(0,3).map((s,i)=><Link key={s.team.id} href={"/teams/"+s.team.id}>
+          <span>#{i+1}</span><TeamAvatar team={s.team} size={44}/>
+          <div><b>{teamLabel(s.team)}</b><small>{s.played} played · {s.wins} wins</small></div>
+          <strong>{s.rating?.toFixed(2)??"—"}</strong>
+        </Link>)}
+      </div>
       {visibleRows.length ? (
         <FindRows key={view} label="Find a team or partner"><TeamLeaderboard rows={visibleRows} showRating /></FindRows>
       ) : (

@@ -1,4 +1,6 @@
 "use client";
+import { Sections } from "@/components/Sections";
+
 
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
@@ -60,13 +62,13 @@ export function AmericanoDashboard({
 
       {registrationContent}
 
-      {!registrationOnly ? <>
+      {!registrationOnly ? <Sections names={["Standings","Rounds & courts"]}>
       <section>
         <h2 className="section-bar">Americano standings</h2>
         <AmericanoLeaderboard rows={standings} />
       </section>
 
-      <section className="sport-card grid gap-3 p-3 sm:grid-cols-2">
+      <div className="space-y-4"><section className="sport-card grid gap-3 p-3 sm:grid-cols-2">
         {tournament.tournament_format === "singles_americano" ? (
           <div><span className="mb-1 flex items-center gap-1 text-xs font-black uppercase text-slate-500"><Filter className="h-3.5 w-3.5" /> Participant</span><PlayerPicker players={players} value={participantFilter === "all" ? "" : participantFilter} required={false} placeholder="All participants" onChange={(playerId) => setParticipantFilter(playerId || "all")} /></div>
         ) : (
@@ -96,7 +98,7 @@ export function AmericanoDashboard({
         );
       })}
       {!matches.length ? <div className="sport-card p-5 text-center text-sm font-bold text-slate-500">The Admin has not generated the Americano schedule yet.</div> : null}
-      </> : null}
+      </div></Sections> : null}
     </div>
   );
 }

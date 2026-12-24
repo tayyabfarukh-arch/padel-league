@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, LogIn, Vote } from "lucide-react";
@@ -130,7 +131,7 @@ export function PredictionPanel({
                 <TeamAvatar team={team} size={48} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-black text-slate-950">{teamLabel(team)}</p>
-                  <p className="text-sm font-semibold text-slate-500">{votes} votes | {percentage}%</p>
+                  <p className="text-sm font-semibold text-slate-500">{votes} votes · {percentage}%</p><div className="vote-track"><div style={{width:percentage+"%"}} /></div>
                 </div>
                 {selected ? (
                   <span className="grid h-9 w-9 place-items-center rounded-md bg-court text-white" title="Your prediction">
@@ -152,7 +153,7 @@ export function PredictionPanel({
         </div>
         {!teams.length ? <p className="sport-card p-4 text-sm font-semibold text-slate-500">No teams have been added to this tournament yet.</p> : null}
         {!votingOpen && predictionRows.length ? (
-          <div className="mt-5">
+          <div className="mt-5 prediction-list">
             <h3 className="section-title">Player predictions</h3>
             <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
               {predictionRows.map(({ key, player: voter, prediction }) => {

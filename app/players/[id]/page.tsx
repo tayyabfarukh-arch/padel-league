@@ -1,3 +1,4 @@
+import { Sections } from "@/components/Sections";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Activity, Award, CheckCircle2, ShieldCheck, Target, Trophy, XCircle } from "lucide-react";
@@ -59,7 +60,7 @@ export default async function PlayerProfilePage({ params }: { params: { id: stri
   const recentForm = recentMatches.slice(0, 6).map((match) => playerResult(match, player.id));
 
   return (
-    <div className="space-y-6">
+    <div className="profile-layout">
       <section className="profile-hero court-panel rounded-lg p-5 text-white">
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 items-center gap-4">
@@ -79,14 +80,42 @@ export default async function PlayerProfilePage({ params }: { params: { id: stri
           <HeroMetric label="Titles" value={String(stats.titles)} />
         </div>
       </section>
-      <StatsGrid stats={stats} />
+<Sections names={["Overview","Matches","Partners","Awards & picks"]}>
+<div className="space-y-5">      <StatsGrid stats={stats} />
       <section className="sport-card flex flex-wrap items-center justify-between gap-4 p-4">
         <div><p className="text-[10px] font-black uppercase text-court">Recent form</p><p className="text-sm font-bold text-slate-600">Latest completed matches, newest first</p></div>
         <div className="flex items-center gap-2">
           {recentForm.length ? recentForm.map((result, index) => <span key={`${result}-${index}`} className={`form-chip form-chip--${result.toLowerCase()}`}>{result}</span>) : <span className="text-sm font-semibold text-slate-400">No results yet</span>}
         </div>
       </section>
+</div>
       <section>
+        <h2 className="section-title">Recent matches</h2>
+        <div className="grid gap-3 md:grid-cols-2">
+          {recentMatches.map((match) => (
+            <MatchCard key={match.id} match={match} youtubeUrl={courtStreamUrl(match, courtStreams)} />
+          ))}
+        </div>
+      </section>
+
+<div className="space-y-5">      <section className="grid gap-3 md:grid-cols-3">
+        <PartnerCard label="Best partner" value={stats.bestPartner?.name} />
+        <PartnerCard label="Most played partner" value={stats.mostPlayedPartner?.name} />
+        <PartnerCard label="Most successful partner" value={stats.mostSuccessfulPartner?.name} />
+      </section>
+      <section>
+        <h2 className="section-title">Team history</h2>
+        <div className="grid gap-3 md:grid-cols-2">
+          {playerTeams.map((team) => (
+            <Link href={"/teams/"+team.id} key={team.id} className="sport-card flex items-center gap-3 p-3">
+              <TeamAvatar team={team} size={40} />
+              <div className="min-w-0"><p className="truncate font-black text-slate-950">{teamLabel(team)}</p><p className="text-xs font-semibold text-slate-500">Team history</p></div>
+            </Link>
+          ))}
+        </div>
+      </section>
+</div>
+<div className="space-y-5">      <section>
         <h2 className="section-title">Prediction record</h2>
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <PredictionStat icon={CheckCircle2} label="Correct" value={String(correctPredictions)} tone="correct" />
@@ -113,30 +142,8 @@ export default async function PlayerProfilePage({ params }: { params: { id: stri
           </div>
         ) : <div className="sport-card flex items-center gap-3 p-4 text-sm font-semibold text-slate-500"><Award className="h-5 w-5" /> No awards yet.</div>}
       </section>
-      <section className="grid gap-3 md:grid-cols-3">
-        <PartnerCard label="Best partner" value={stats.bestPartner?.name} />
-        <PartnerCard label="Most played partner" value={stats.mostPlayedPartner?.name} />
-        <PartnerCard label="Most successful partner" value={stats.mostSuccessfulPartner?.name} />
-      </section>
-      <section>
-        <h2 className="section-title">Team history</h2>
-        <div className="grid gap-3 md:grid-cols-2">
-          {playerTeams.map((team) => (
-            <div key={team.id} className="sport-card flex items-center gap-3 p-3">
-              <TeamAvatar team={team} size={40} />
-              <div className="min-w-0"><p className="truncate font-black text-slate-950">{teamLabel(team)}</p><p className="text-xs font-semibold text-slate-500">Team history</p></div>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h2 className="section-title">Recent matches</h2>
-        <div className="grid gap-3 md:grid-cols-2">
-          {recentMatches.map((match) => (
-            <MatchCard key={match.id} match={match} youtubeUrl={courtStreamUrl(match, courtStreams)} />
-          ))}
-        </div>
-      </section>
+</div>
+</Sections>
     </div>
   );
 }

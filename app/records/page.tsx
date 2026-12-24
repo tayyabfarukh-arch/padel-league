@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { PlayerAvatar } from "@/components/Avatar";
 import { Award, Shield, Swords, Trophy } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { getMatches, getPlayers, getTournamentTeams, getTournaments } from "@/lib/data";
@@ -58,6 +60,10 @@ export default async function RecordsPage() {
         <p className="text-sm font-bold uppercase text-limeball">All-time records</p>
         <h1 className="mt-1 text-3xl font-black">Hall of Fame</h1>
       </section>
+      {mostTitles && mostTitles.titles>0 && <Link className="trophy-case" href={"/players/"+mostTitles.player.id}>
+        <PlayerAvatar player={mostTitles.player} size={82}/>
+        <div><small>Most titles</small><h2>{mostTitles.player.name}</h2></div><strong>{mostTitles.titles} <Trophy size={30}/></strong>
+      </Link>}
       <div className="honours grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {cards.map(([label, value, Icon]) => (
           <div key={label} className="sport-card p-4">

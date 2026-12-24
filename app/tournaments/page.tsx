@@ -21,7 +21,7 @@ export default async function TournamentHistoryPage() {
         <h1 className="mt-0.5 text-xl font-black md:text-2xl">Tournament history</h1>
       </section>
       <FindRows archive label="Search tournaments, winners or runners-up">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="archive-list">
         {completed.map((tournament) => {
           const isAmericano = tournament.tournament_format !== "regular";
           const final = matches.find((match) => match.tournament_id === tournament.id && match.stage === "final");
@@ -34,15 +34,15 @@ export default async function TournamentHistoryPage() {
           const formatLabel = tournament.tournament_format === "singles_americano" ? "Singles Americano" : tournament.tournament_format === "team_americano" ? "Team Americano" : "Regular tournament";
           return (
             <Link href={`/tournaments/${tournament.id}`} key={tournament.id} className="archive-entry sport-card p-4 transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2.5">
+              <div className="event-summary">
                 <TournamentCover
                   url={tournament.cover_image_url}
                   name={tournament.name}
                   width={88}
                   height={72}
                 />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold text-slate-500">{new Date(tournament.start_date).toLocaleDateString()}</p>
+                <div className="event-copy">
+                  <p className="text-[10px] font-bold text-slate-500">{new Date(tournament.start_date).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</p>
                   <h2 className="truncate text-base font-black text-slate-950">{tournament.name}</h2>
                   <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
                     {isAmericano ? `${tournament.tournament_format === "singles_americano" ? playerEntries.length : teamCount} participants | ${formatLabel}` : `${teamCount} teams | Final ${final ? `${final.team_1_games}-${final.team_2_games}` : "TBD"}`}

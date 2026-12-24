@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/EmptyState";
+import Link from "next/link";
 import { TournamentExperience } from "@/components/TournamentExperience";
 import { TournamentSwitcher } from "@/components/TournamentSwitcher";
 import { getTournaments } from "@/lib/data";
@@ -12,7 +12,7 @@ export default async function CurrentTournamentPage({ searchParams }: { searchPa
     .filter((item) => item.status === "active")
     .sort((a, b) => a.start_date.localeCompare(b.start_date) || a.created_at.localeCompare(b.created_at));
   const tournament = active.find((item) => item.id === searchParams?.tournament) ?? active[0];
-  if (!tournament) return <EmptyState title="No active tournament" body="Open Admin, select a tournament, and change its status to Active." />;
+  if (!tournament) return <section className="feature"><div className="tag">Between events</div><h1>No live matches</h1><div className="meta">Check the schedule or catch up on results.</div><div className="flex flex-wrap gap-2"><Link href="/upcoming">Upcoming events</Link><Link href="/tournaments">Past results</Link></div></section>;
 
   return (
     <div className="space-y-5">

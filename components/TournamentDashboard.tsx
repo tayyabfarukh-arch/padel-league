@@ -1,4 +1,6 @@
 "use client";
+import { Sections } from "@/components/Sections";
+
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Minimize2, MonitorUp } from "lucide-react";
@@ -92,6 +94,7 @@ export function TournamentDashboard({
 
         {!registrationOnly ? (
           <>
+            <Sections names={["Bracket","Group matches","Knockouts"]}>
             <TournamentJourney tournament={tournament} tournamentTeams={tournamentTeams} matches={matches} presentationMode={isPresenting} />
 
             <TournamentGroups
@@ -102,6 +105,8 @@ export function TournamentDashboard({
               allowScoreEntry={allowScoreEntry}
             />
 
+            <div className="space-y-3">
+            {!matches.some(m=>m.stage!=="group")&&<p className="sport-card p-5">Knockout matches haven’t been scheduled yet.</p>}
             {(["prequarterfinal", "quarterfinal", "semifinal", "final", "third_place"] as const).map((stage) => {
               const stageMatches = matches
                 .filter((match) => match.stage === stage)
@@ -130,6 +135,7 @@ export function TournamentDashboard({
                 </details>
               );
             })}
+            </div></Sections>
           </>
         ) : null}
       </div>

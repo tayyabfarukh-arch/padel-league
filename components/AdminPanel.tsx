@@ -1636,7 +1636,7 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
   }
 
   return (
-    <div className="space-y-5">
+    <div className="ops space-y-5">
       <section className="court-panel rounded-lg px-5 py-4 text-white">
         <p className="text-[10px] font-black uppercase text-limeball">PPC operations</p>
         <h1 className="mt-0.5 text-2xl font-black">Admin control room</h1>
@@ -1680,11 +1680,14 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
 
       {signedInEmail ? (
         <>
-          <div className="grid grid-cols-2 gap-2 rounded-lg bg-ink p-2 shadow-sm">
+          <div className="ops-switch grid grid-cols-2 gap-2 rounded-lg bg-ink p-2 shadow-sm">
             <button type="button" className={adminWorkspace === "regular" ? "btn-primary" : "btn-secondary border-transparent bg-white/10 text-white hover:bg-white/20"} onClick={() => { setAdminWorkspace("regular"); window.sessionStorage.setItem("padel_admin_workspace", "regular"); }}>Regular Tournament</button>
             <button type="button" className={adminWorkspace === "americano" ? "btn-primary" : "btn-secondary border-transparent bg-white/10 text-white hover:bg-white/20"} onClick={() => { setAdminWorkspace("americano"); window.sessionStorage.setItem("padel_admin_workspace", "americano"); }}>Americano</button>
           </div>
 
+          {adminWorkspace === "regular" && <div className="ops-counts">
+           <div>Players<b>{players.length}</b></div><div>Teams<b>{teams.length}</b></div><div>Tournaments<b>{allTournaments.length}</b></div>
+          </div>}
           <div className={adminWorkspace === "regular" ? "admin-section-nav" : "hidden"}>
             {ADMIN_SECTIONS.map(([value, label, Icon]) => (
               <button

@@ -1,3 +1,4 @@
+import { PlayerAvatar } from "@/components/Avatar";
 import { FindRows } from "@/components/FindRows";
 import Link from "next/link";
 import { Activity, Award, Star } from "lucide-react";
@@ -37,6 +38,13 @@ export default async function PlayersPage() {
           <div className="flex flex-wrap gap-2 self-start"><Link href="/awards" className="btn-secondary"><Award className="h-4 w-4" /> Awards</Link><Link href="/performance" className="btn-secondary"><Activity className="h-4 w-4" /> Performance</Link><Link href="/ratings" className="btn-primary"><Star className="h-4 w-4" /> Rate players</Link></div>
         </div>
       </section>
+      <div className="podium">
+        {rows.slice(0,3).map((s,i)=><Link key={s.player.id} href={"/players/"+s.player.id}>
+          <span>#{i+1}</span><PlayerAvatar player={s.player} size={50}/>
+          <div><b>{s.player.name}</b><small>{s.played} played · {s.wins} wins</small></div>
+          <strong>{s.rating?.toFixed(2)??"—"}</strong>
+        </Link>)}
+      </div>
       <FindRows label="Find a player"><PlayerLeaderboard rows={rows} showRating /></FindRows>
     </div>
   );
