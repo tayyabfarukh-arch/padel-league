@@ -55,7 +55,7 @@ html:not(.day) .page-shell .field{color-scheme:dark;background:#21272e;color:whi
 html:not(.day) .page-shell option{background:#20252a;color:white}
 html:not(.day) .page-shell :is(.hover\:bg-emerald-50,.hover\:bg-slate-50):hover{background:#27433b;color:white}
 /* Matchday */
-.spotlight{background:linear-gradient(90deg,#080d10 0%,#080e11c9 32%,transparent 70%),url(/night-court.webp) right center/auto 121% no-repeat,#080d10;color:white;border-radius:24px;border:1px solid #ffffff18;padding:clamp(24px,4vw,48px);overflow:hidden}
+.spotlight{background:linear-gradient(90deg,#080d10 0%,#080e11c9 32%,transparent 70%),url(/night-court.webp) right top/auto 106% no-repeat,#080d10;color:white;border-radius:24px;border:1px solid #ffffff18;padding:clamp(24px,4vw,48px);overflow:hidden}
 .eyebrow,.champ-strip small,.line:first-child{display:flex;align-items:center;gap:10px;text-transform:uppercase;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--lime)}
 .eyebrow i{height:8px;width:8px;border-radius:100%;background:currentColor;box-shadow:0 0 0 5px #ccff3820}
 .spotlight h1{font-size:clamp(36px,5vw,64px);font-weight:1000;letter-spacing:-.055em;line-height:.98;margin:22px 0 12px;max-width:62%;text-transform:uppercase;overflow-wrap:anywhere;font-style:italic}
@@ -103,7 +103,7 @@ a.line:hover{background:var(--raised)}
 .mobile-dock svg{width:19px;height:19px}
 }
 @media(max-width:700px){
-.spotlight{background-position:center,72% center;background-size:cover,auto 100%;position:relative;isolation:isolate;padding:24px 18px 20px}
+.spotlight{background-position:center,74% top;background-size:cover,auto 100%;position:relative;isolation:isolate;padding:24px 18px 20px}
 .spotlight:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#060b10 0%,#060b10af 37%,transparent 75%)}
 .spotlight h1{margin:34px 0 18px;max-width:70%;text-shadow:0 2px 12px #0009}
 .spotlight em{display:block}
@@ -129,3 +129,27 @@ a.line:hover{background:var(--raised)}
 .page-shell .section-title{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+html:not(.day) .rank-row--1{background:#2b281c!important}
+html:not(.day) .rank-row--2{background:#242930!important}
+html:not(.day) .rank-row--3{background:#2b221f!important}
+html:not(.day) .rank-row .leaderboard-metric.text-ink{color:var(--lime)}
+html:not(.day) .match-card .uppercase.text-emerald-700{color:#69e3b2}
+html:not(.day) .match-card .uppercase.text-rose-600{color:#ff8799}
+html:not(.day) .page-shell :is(.bg-yellow-100,.bg-amber-100,.bg-emerald-100,.bg-limeball,.bg-rose-100){color:#162023}
+html:not(.day) .page-shell .sport-card:is(.bg-emerald-50,.bg-yellow-50,.bg-amber-50){--copy:#f4f6f7;--muted:#acb6c1;color:var(--copy)}
+.find-row{display:flex;align-items:center;gap:12px;color:var(--muted);padding:0 16px;background:var(--panel);border:1px solid var(--rule);border-radius:15px;margin-bottom:14px}
+.find-row:focus-within{border-color:var(--accent)}
+.find-row input{background:transparent;color:var(--copy);flex:1;min-width:0;height:50px;font-size:16px;outline:none}
+.find-row input::placeholder{color:var(--muted);font-size:14px}
+.find-row button{padding:10px}
+.filtered-out{display:none!important}
+.archive-entry h2{letter-spacing:-.025em;margin:3px 0}
+.archive-entry p:last-child{margin-top:3px}
+.archive-entry p:nth-last-child(2) b{color:var(--accent)}
+@media(max-width:520px){
+.archive-entry{padding:12px}
+.archive-entry h2{white-space:normal;line-height:1.2}
+.app-header>div{gap:4px}
+.community-filter{padding-inline:4px}
+}

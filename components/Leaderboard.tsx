@@ -24,6 +24,7 @@ export function TeamLeaderboard({ rows, limit, showRating = false }: { rows: Tea
             <Link
               href={`/teams/${row.team.id}`}
               key={row.team.id}
+              data-search={[teamLabel(row.team), row.team.player_1?.name, row.team.player_2?.name].join(" ")}
               className={`leaderboard-row rank-row rank-row--${index + 1} grid ${showRating ? "leaderboard-grid--rated grid-cols-[56px_260px_repeat(14,72px)]" : "leaderboard-grid--standard grid-cols-[56px_260px_repeat(13,72px)]"} border-b border-slate-100 transition last:border-b-0 hover:bg-emerald-50/60`}
             >
               <RankCell index={index} movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} />
@@ -63,6 +64,7 @@ export function PlayerLeaderboard({ rows, limit, showRating = false }: { rows: P
             <Link
               href={`/players/${row.player.id}`}
               key={row.player.id}
+              data-search={row.player.name}
               className={`leaderboard-row rank-row rank-row--${index + 1} grid ${showRating ? "leaderboard-grid--rated grid-cols-[56px_260px_repeat(14,72px)]" : "leaderboard-grid--standard grid-cols-[56px_260px_repeat(13,72px)]"} border-b border-slate-100 transition last:border-b-0 hover:bg-emerald-50/60`}
             >
               <RankCell index={index} movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} />
@@ -88,7 +90,7 @@ function MobileTeamRow({ row, index, showRating }: { row: TeamStats; index: numb
   const name = teamLabel(row.team);
 
   return (
-    <details className={`rank-row rank-row--${index + 1} group border-b border-slate-100 last:border-b-0`}>
+    <details data-search={[name, row.team.player_1?.name, row.team.player_2?.name].join(" ")} className={`rank-row rank-row--${index + 1} group border-b border-slate-100 last:border-b-0`}>
       <summary className="grid min-h-[66px] cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1.5 p-3 transition hover:bg-emerald-50/60 [&::-webkit-details-marker]:hidden">
         <RankBadge index={index} movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} />
         <div className="flex min-w-0 items-center gap-2">
@@ -108,7 +110,7 @@ function MobileTeamRow({ row, index, showRating }: { row: TeamStats; index: numb
 
 function MobilePlayerRow({ row, index, showRating }: { row: PlayerStats; index: number; showRating: boolean }) {
   return (
-    <details className={`rank-row rank-row--${index + 1} group border-b border-slate-100 last:border-b-0`}>
+    <details data-search={row.player.name} className={`rank-row rank-row--${index + 1} group border-b border-slate-100 last:border-b-0`}>
       <summary className="grid cursor-pointer list-none grid-cols-[auto_1fr_auto_auto] items-center gap-2 p-3 transition hover:bg-emerald-50/60 [&::-webkit-details-marker]:hidden">
         <RankBadge index={index} movement={row.rankMovement} tournamentName={row.rankMovementTournamentName} />
         <div className="flex min-w-0 items-center gap-3">
