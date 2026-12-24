@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Crown, Handshake, Trophy } from "lucide-react";
+import { ArrowUpRight, Crown, Handshake, Trophy } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { PlayerLeaderboard, TeamLeaderboard } from "@/components/Leaderboard";
 import { MatchCard } from "@/components/MatchCard";
-import { TeamAvatar } from "@/components/Avatar";
+import { PlayerAvatar, TeamAvatar } from "@/components/Avatar";
 import { getAmericanoMatches, getCourtStreams, getMatches, getPlayerRatings, getPlayers, getPredictions, getTournamentPlayers, getTournamentTeams, getTournaments } from "@/lib/data";
 import { courtStreamUrl, teamLabel } from "@/lib/format";
 import { calculatePlayerStats, calculateTeamStats } from "@/lib/scoring";
@@ -70,78 +69,58 @@ export default async function Home() {
     return <EmptyState title="Connect Supabase to start the league" body="Add your Supabase URL and anon key, then run the schema in supabase/schema.sql." />;
   }
 
+  const rankings = [
+    { title: "Top teams", path: "/teams", rows: teamStats.slice(0,5).map(s => ({
+      id:s.team.id, name:teamLabel(s.team), avatar:<TeamAvatar team={s.team} size={36}/>, stats:s
+    })) },
+    { title: "Top players", path: "/players", rows: playerStats.slice(0,5).map(s => ({
+      id:s.player.id, name:s.player.name, avatar:<PlayerAvatar player={s.player} size={36}/>, stats:s
+    })) }
+  ];
+  const nextEvent = tournaments.find(t => t.status === "upcoming");
   return (
-    <div className="space-y-6">
-      <section className="court-panel home-hero rounded-lg p-4 text-white md:p-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase text-limeball">
-              {active ? "PPC active tournament" : "Pakistan Padel Community"}
-            </p>
-            <h1 className="mt-0.5 truncate text-xl font-black md:text-2xl">
-              {active?.name ?? "The community court is ready"}
-            </h1>
-            {active ? (
-              <p className="mt-1.5 text-xs font-bold text-slate-300">
-                {activeIsAmericano
-                  ? `${active.tournament_format === "singles_americano" ? "Singles" : "Team"} Americano | ${active.points_scoring_mode === "race_to" ? "race to" : "combined total"} ${active.americano_target_points}`
-                  : `Group: ${active.points_scoring_mode === "race_to" ? "race to" : "combined total"} ${active.group_target_points} | Final: race to ${active.final_target_games}`}
-              </p>
-            ) : null}
-          </div>
-          <div className="grid grid-cols-6 gap-2 md:grid-cols-[64px_64px_64px_auto_auto]">
-            <div className="col-span-2 rounded-md bg-white/10 px-2 py-1.5 text-center ring-1 ring-white/10 md:col-span-1">
-              <p className="text-lg font-black leading-none text-limeball">{heroTeamCount}</p>
-              <p className="mt-1 text-[10px] font-bold text-slate-300">Teams</p>
-            </div>
-            <div className="col-span-2 rounded-md bg-white/10 px-2 py-1.5 text-center ring-1 ring-white/10 md:col-span-1">
-              <p className="text-lg font-black leading-none text-limeball">{heroPlayerCount}</p>
-              <p className="mt-1 text-[10px] font-bold text-slate-300">Players</p>
-            </div>
-            <div className="col-span-2 rounded-md bg-white/10 px-2 py-1.5 text-center ring-1 ring-white/10 md:col-span-1">
-              <p className="text-lg font-black leading-none text-limeball">{heroMatchCount}</p>
-              <p className="mt-1 text-[10px] font-bold text-slate-300">Matches</p>
-            </div>
-            <Link href="/current" className="btn-primary col-span-3 bg-limeball text-ink hover:bg-lime-300 md:col-span-1">
-              View
-            </Link>
-            <Link href="/partnerships" className="col-span-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-white/25 bg-white/10 px-4 py-2 text-sm font-black text-white transition hover:border-limeball hover:bg-white/15 hover:text-limeball md:col-span-1">
-              <Handshake className="h-4 w-4" /> Partnerships
-            </Link>
-          </div>
+    <div className="night-home space-y-6">
+      <section className="spotlight">
+        <div className="eyebrow"><i/>{active ? "Tournament in progress" : "Pakistan Padel Community"}</div>
+        <h1>{active?.name ?? <>Padel <em>Night</em></>}</h1>
+        {active && <p>{activeIsAmericano
+          ? (active.tournament_format === "singles_americano" ? "Singles" : "Team") + " Americano · " + (active.points_scoring_mode === "race_to" ? "Race to " : "Combined total ") + active.americano_target_points
+          : "Group · " + (active.points_scoring_mode === "race_to" ? "Race to " : "Combined total ") + active.group_target_points + " / Final · Race to " + active.final_target_games}</p>}
+        <div className="actions">
+          <Link href={active ? "/current" : nextEvent ? "/upcoming" : "/tournaments"}>{active ? "Match centre" : nextEvent ? "Upcoming events" : "Tournament history"} <ArrowUpRight size={17}/></Link>
+          <Link href="/partnerships"><Handshake size={17}/> Partnerships</Link>
+        </div>
+        <div className="counters">
+          {active?.tournament_format !== "singles_americano" && <Link href="/teams"><b>{heroTeamCount}</b> Teams</Link>}
+          <Link href="/players"><b>{heroPlayerCount}</b> Players</Link>
+          <Link href={active ? "/current" : "/tournaments"}><b>{heroMatchCount}</b> {active ? "Matches" : "Regular matches"}</Link>
         </div>
       </section>
-
-      {lastChampion ? (
-        <section className="sport-card border-yellow-200 bg-yellow-50 p-4">
-          <div className="flex items-center gap-4">
-            <TeamAvatar team={lastChampion} size={58} />
-            <div>
-              <p className="flex items-center gap-2 text-xs font-black uppercase text-yellow-700">
-                <Crown className="h-4 w-4" /> Last champion
-              </p>
-              <h2 className="text-xl font-black text-slate-950">{teamLabel(lastChampion)}</h2>
-              <p className="text-sm text-slate-600">{completed[0]?.name}</p>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
+      {lastChampion && <Link className="champ-strip" href={"/tournaments/"+completed[0].id}>
+        <TeamAvatar team={lastChampion} size={48}/>
+        <div><small><Crown size={15}/> Defending champions</small><strong>{teamLabel(lastChampion)}</strong></div>
+        <span>{completed[0].name}</span><ArrowUpRight size={20}/>
+      </Link>}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section>
-          <h2 className="section-title">Top teams</h2>
-          <TeamLeaderboard rows={teamStats} limit={5} showRating />
-        </section>
-        <section>
-          <h2 className="section-title">Top players</h2>
-          <PlayerLeaderboard rows={playerStats} limit={5} showRating />
-        </section>
+        {rankings.map(board => <section key={board.path}>
+          <div className="board-title"><h2 className="section-title">{board.title}</h2><Link href={board.path}>Full rankings <ArrowUpRight size={15}/></Link></div>
+          <div className="sport-card compact">
+            <div className="line"><span>#</span><span>{board.path === "/teams" ? "Team" : "Player"}</span><span>Wins</span><span>Pts</span><span>Rating</span></div>
+            {board.rows.map(({id,name,avatar,stats},i) =>
+              <Link className="line" href={board.path+"/"+id} key={id}>
+                <b>{i+1}</b><div>{avatar}<strong>{name}</strong></div>
+                <span>{stats.wins}</span><span>{stats.points}</span><b>{stats.rating?.toFixed(2) ?? "—"}</b>
+              </Link>)}
+            {!board.rows.length && <p className="p-4">Rankings will appear after play begins.</p>}
+          </div>
+        </section>)}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section>
           <h2 className="section-title">Latest results</h2>
           <div className="space-y-3">
+            {!latestResults.length && <p className="sport-card p-5">No results yet.</p>}
             {latestResults.map((match) => (
               <MatchCard key={match.id} match={match} youtubeUrl={courtStreamUrl(match, courtStreams)} />
             ))}
@@ -150,6 +129,7 @@ export default async function Home() {
         <section>
           <h2 className="section-title">Upcoming matches</h2>
           <div className="space-y-3">
+            {!upcoming.length && <p className="sport-card p-5">No matches scheduled.</p>}
             {upcoming.map((match) => (
               <MatchCard key={match.id} match={match} youtubeUrl={courtStreamUrl(match, courtStreams)} />
             ))}
@@ -163,7 +143,8 @@ export default async function Home() {
         </h2>
         <div className="grid gap-3 md:grid-cols-3">
           {completed.slice(0, 6).map((tournament) => (
-            <Link href={`/tournaments/${tournament.id}`} key={tournament.id} className="sport-card p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+            <Link href={`/tournaments/${tournament.id}`} key={tournament.id} className="sport-card winner p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+              {tournament.champion && <TeamAvatar team={tournament.champion} size={42}/>}
               <p className="text-sm font-bold text-slate-500">{new Date(tournament.start_date).toLocaleDateString()}</p>
               <p className="mt-1 font-black text-slate-950">{tournament.name}</p>
               <p className="text-sm text-slate-600">{teamLabel(tournament.champion)}</p>

@@ -55,10 +55,10 @@ export default async function RecordsPage() {
   return (
     <div className="space-y-4">
       <section className="court-panel rounded-lg p-5 text-white">
-        <p className="text-sm font-bold uppercase text-limeball">Hall of pressure</p>
-        <h1 className="mt-1 text-3xl font-black">Records</h1>
+        <p className="text-sm font-bold uppercase text-limeball">All-time records</p>
+        <h1 className="mt-1 text-3xl font-black">Hall of Fame</h1>
       </section>
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div className="honours grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {cards.map(([label, value, Icon]) => (
           <div key={label} className="sport-card p-4">
             <div className="mb-3 grid h-10 w-10 place-items-center rounded-md bg-limeball/60 text-ink">
