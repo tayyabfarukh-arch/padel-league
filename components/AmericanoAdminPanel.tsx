@@ -1,5 +1,7 @@
 "use client";
 
+import { ScheduleExcel } from "./ScheduleExcel";
+
 import { FormEvent, useMemo, useState } from "react";
 import { ArrowLeftRight, CalendarPlus, Check, RefreshCcw, Save, Sparkles, Trash2, Youtube } from "lucide-react";
 import { PlayerAvatar } from "@/components/Avatar";
@@ -346,6 +348,8 @@ export function AmericanoAdminPanel({
         </label>
       ) : null}
 
+      {section === "schedule" && selectedTournament && !isSingles &&
+        <section className="sport-card p-4 min-w-0"><ScheduleExcel key={tournamentId} event={selectedTournament} busy={busy}/></section>}
       {section === "schedule" && selectedTournament ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
           <section className="sport-card p-4">

@@ -1,5 +1,7 @@
 "use client";
 
+import { ScheduleExcel } from "./ScheduleExcel";
+
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeftRight, Award, CalendarRange, Check, ClipboardCheck, Eye, EyeOff, Filter, GripVertical, ListChecks, LogIn, LogOut, Plus, RotateCcw, Save, Sparkles, Star, Trash2, Trophy, Upload, UserCog, UsersRound, Youtube } from "lucide-react";
@@ -2011,6 +2013,12 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
 
         {adminSection === "schedule" ? (
           <>
+        <section className="sport-card p-4 min-w-0 lg:col-span-full">
+          <Select name="excel_tournament" label="Schedule tournament" value={matchTournamentId}
+            options={[["","Select a tournament"],...tournaments.map(t=>[t.id,t.name+" · "+t.start_date])]}
+            onChange={id=>{setMatchTournamentId(id);setMatchGroup("A")}}/>
+          {matchTournament && <ScheduleExcel key={matchTournament.id} event={matchTournament} suggested={generatedGroupSchedule} busy={busy}/>}
+        </section>
         <Panel title="Court YouTube streams">
           <div className="space-y-3">
             <Select

@@ -9,7 +9,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:fixtures": "node tests/fixtures.cjs",
+    "prebuild": "npm run test:fixtures"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
@@ -17,7 +19,8 @@
     "lucide-react": "^0.468.0",
     "next": "14.2.15",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "exceljs": "4.4.0"
   },
   "devDependencies": {
     "@netlify/plugin-nextjs": "^5.8.1",

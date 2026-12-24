@@ -210,3 +210,13 @@ body:has(.is-presenting) .stage{margin:0}
 .ops-counts>div{padding:9px;font-size:11px}
 .profile-layout>.court-panel h1{font-size:23px}
 }
+
+.excel-import{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;margin-top:16px}
+.excel-import strong{display:flex;align-items:center;gap:9px;font-size:20px}
+.excel-import strong svg{color:var(--accent)}
+.excel-import p{font-size:14px;color:var(--muted)}
+.excel-import [role=alert]{background:#ffdecd;color:#661e0a;padding:14px;border-radius:12px;overflow-wrap:anywhere}
+.excel-import td,.excel-import th{padding:9px 12px;border-bottom:var(--edge)}
+.excel-import th{position:sticky;top:0;background:var(--raised)}
+.excel-import h3{overflow-wrap:anywhere;font-weight:bold}
+.excel-import button:disabled{opacity:.5;cursor:wait}
