@@ -12,7 +12,7 @@ import { AwardAdminPanel } from "@/components/AwardAdminPanel";
 import { PlayerAccountAdmin } from "@/components/PlayerAccountAdmin";
 import { PlayerPicker } from "@/components/PlayerPicker";
 import { PlayerProfileAdmin } from "@/components/PlayerProfileAdmin";
-import { PublicScoringToggle } from "@/components/PublicScoringToggle";
+import { PublicScoringToggle, RankingToggle } from "@/components/PublicScoringToggle";
 import { RegistrationAdminPanel } from "@/components/RegistrationAdminPanel";
 import { RatingCalibrationAdmin } from "@/components/RatingCalibrationAdmin";
 import { TournamentDashboard } from "@/components/TournamentDashboard";
@@ -493,6 +493,7 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
         court_count: Number(form.get("court_count")),
         group_target_points: Number(form.get("group_target_points")),
         knockout_format: form.get("knockout_format"),
+        counts_for_rankings: form.has("counts_for_rankings"),
         auto_knockouts: form.has("auto_knockouts"),
         auto_third_place: form.has("auto_knockouts") && form.has("auto_third_place"),
         prequarterfinal_target_games: Number(form.get("prequarterfinal_target_games")),
@@ -1814,6 +1815,7 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
             </p>
             <Select name="status" label="Status" options={[["upcoming", "Upcoming"], ["active", "Active"], ["completed", "Completed"]]} />
             <PublicScoringToggle />
+            <RankingToggle />
             <FileField name="cover" label="Cover image" />
             <button className="btn-primary" disabled={busy}><Plus className="h-4 w-4" /> Create tournament</button>
           </form>
@@ -1892,6 +1894,7 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
                 />
               </div>
               <div className="sm:col-span-2">
+                <p className="mb-2 text-sm font-bold">{teamTournament?.counts_for_rankings === false ? "Unranked · Results only" : "Ranked · Counts toward ratings and rankings"}</p>
                 <PublicScoringToggle
                   key={`public-scoring-${teamTournamentId}`}
                   defaultChecked={teamTournament?.public_scoring_enabled === true}

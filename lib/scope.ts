@@ -1,4 +1,4 @@
-import type { Match, Player, Team, TournamentTeam } from "./types";
+import type { Match, Player, Team, Tournament, TournamentTeam } from "./types";
 
 export function teamsFromTournamentTeams(tournamentTeams: TournamentTeam[]) {
   const byId = new Map<string, Team>();
@@ -25,4 +25,12 @@ export function playersFromTeams(players: Player[], teams: Team[], matches: Matc
     }
   }
   return players.filter((player) => playerIds.has(player.id));
+}
+
+export function rankingScope(events: Tournament[], results: Match[], entries: TournamentTeam[]) {
+  const tournaments = events.filter(t => t.tournament_format === "regular" && t.counts_for_rankings !== false);
+  const ids = new Set(tournaments.map(t => t.id));
+  const matches = results.filter(m => ids.has(m.tournament_id));
+  const teams = teamsFromTournamentTeams(entries.filter(e => ids.has(e.tournament_id)));
+  return { tournaments, matches, teams };
 }

@@ -5,15 +5,14 @@ import { EmptyState } from "@/components/EmptyState";
 import { getHistoryMatches, getHistoryPlayers, getHistoryEntries, getTournaments } from "@/lib/data";
 import { calculatePlayerStats, calculateTeamStats } from "@/lib/scoring";
 import { formatPercent, teamLabel } from "@/lib/format";
-import { playersFromTeams, teamsFromTournamentTeams } from "@/lib/scope";
+import { playersFromTeams, rankingScope } from "@/lib/scope";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function RecordsPage() {
-  const [players, tournamentTeams, matches, tournaments] = await Promise.all([getHistoryPlayers(), getHistoryEntries(), getHistoryMatches(false), getTournaments()]);
-  const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
-  const teams = teamsFromTournamentTeams(tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id)));
+  const [players, tournamentTeams, results, events] = await Promise.all([getHistoryPlayers(), getHistoryEntries(), getHistoryMatches(false), getTournaments()]);
+  const { teams, matches, tournaments } = rankingScope(events, results, tournamentTeams);
   const scopedPlayers = playersFromTeams(players, teams, matches);
   const teamStats = calculateTeamStats(teams, matches, tournaments);
   const playerStats = calculatePlayerStats(scopedPlayers, teams, matches, tournaments);

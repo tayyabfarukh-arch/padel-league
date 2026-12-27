@@ -4,21 +4,20 @@ import { getHistoryMatches, getPlayerRatings, getHistoryEntries, getTournaments 
 import { applyTeamRatings } from "@/lib/ratings";
 import { applyTeamRankMovement } from "@/lib/rank-movement";
 import { calculateTeamStats } from "@/lib/scoring";
-import { teamsFromTournamentTeams } from "@/lib/scope";
+import { rankingScope } from "@/lib/scope";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function TeamsPage() {
-  const [tournamentTeams, matches, tournaments, ratings] = await Promise.all([getHistoryEntries(), getHistoryMatches(), getTournaments(), getPlayerRatings()]);
-  const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
-  const teams = teamsFromTournamentTeams(tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id)));
+  const [tournamentTeams, results, events, ratings] = await Promise.all([getHistoryEntries(), getHistoryMatches(), getTournaments(), getPlayerRatings()]);
+  const { teams, matches, tournaments } = rankingScope(events, results, tournamentTeams);
   const rows = applyTeamRankMovement(
     applyTeamRatings(calculateTeamStats(teams, matches, tournaments), ratings),
     matches,
     tournaments
   );
-  if (!rows.length) return <EmptyState title="No teams yet" body="Create teams from the Admin panel." />;
+  if (!rows.length) return <EmptyState title="No ranked teams yet" body="Rankings appear when teams enter a ranked tournament." />;
   return (
     <div className="space-y-4">
       <section className="court-panel rounded-lg p-5 text-white">

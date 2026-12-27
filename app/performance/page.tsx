@@ -223,7 +223,7 @@ function buildRankingJourney(
   let previousRank: number | null = null;
 
   const completedTournaments = tournaments
-    .filter((tournament) => tournament.status === "completed" && tournament.tournament_format === "regular")
+    .filter((tournament) => tournament.counts_for_rankings !== false && tournament.status === "completed" && tournament.tournament_format === "regular")
     .sort((first, second) => new Date(first.end_date ?? first.start_date).getTime() - new Date(second.end_date ?? second.start_date).getTime() || new Date(first.start_date).getTime() - new Date(second.start_date).getTime());
 
   completedTournaments.forEach((tournament) => {
