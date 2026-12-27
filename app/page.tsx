@@ -8,7 +8,7 @@ import { getHistoryAmericano, getCourtStreams, getHistoryMatches, getPlayerRatin
 import { courtStreamUrl, teamLabel, stageLabel } from "@/lib/format";
 import { calculatePlayerStats, calculateTeamStats } from "@/lib/scoring";
 import { applyPlayerRatings, applyTeamRatings } from "@/lib/ratings";
-import { playersFromTeams, teamsFromTournamentTeams } from "@/lib/scope";
+import { playersFromTeams, rankingScope } from "@/lib/scope";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -23,14 +23,12 @@ export default async function Home() {
     getCourtStreams(),
     getPlayerRatings()
   ]);
-  const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
-  const regularTournamentTeams = tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id));
-  const teams = teamsFromTournamentTeams(regularTournamentTeams);
-  const scopedPlayers = playersFromTeams(players, teams, matches);
+  const { teams, matches: rankedMatches, tournaments: rankedEvents } = rankingScope(tournaments, matches, tournamentTeams);
+  const scopedPlayers = playersFromTeams(players, teams, rankedMatches);
   const completed = tournaments.filter((tournament) => tournament.status === "completed" && tournament.tournament_format === "regular");
   const lastChampion = completed[0]?.champion;
-  const teamStats = applyTeamRatings(calculateTeamStats(teams.filter(team => team.is_active !== false), matches, tournaments), ratings);
-  const playerStats = applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings);
+  const teamStats = applyTeamRatings(calculateTeamStats(teams.filter(team => team.is_active !== false), rankedMatches, rankedEvents), ratings);
+  const playerStats = applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, rankedMatches, rankedEvents), ratings);
 
   const active=tournaments.find(t=>t.status==="active");
   const next=tournaments.filter(t=>t.status==="upcoming").sort((a,b)=>a.start_date.localeCompare(b.start_date))[0];

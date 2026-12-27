@@ -8,27 +8,26 @@ import { applyLatestPredictionOutcomes } from "@/lib/prediction-outcomes";
 import { applyPlayerRankMovement } from "@/lib/rank-movement";
 import { applyPlayerRatings } from "@/lib/ratings";
 import { calculatePlayerStats } from "@/lib/scoring";
-import { playersFromTeams, teamsFromTournamentTeams } from "@/lib/scope";
+import { playersFromTeams, rankingScope } from "@/lib/scope";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function PlayersPage() {
-  const [players, tournamentTeams, matches, tournaments, ratings, predictions] = await Promise.all([getHistoryPlayers(), getHistoryEntries(), getHistoryMatches(), getTournaments(), getPlayerRatings(), getPredictions(undefined, false)]);
-  const regularTournamentIds = new Set(tournaments.filter((item) => item.tournament_format === "regular").map((item) => item.id));
-  const teams = teamsFromTournamentTeams(tournamentTeams.filter((item) => regularTournamentIds.has(item.tournament_id)));
+  const [players, tournamentTeams, results, events, ratings, predictions] = await Promise.all([getHistoryPlayers(), getHistoryEntries(), getHistoryMatches(), getTournaments(), getPlayerRatings(), getPredictions(undefined, false)]);
+  const { teams, matches, tournaments } = rankingScope(events, results, tournamentTeams);
   const scopedPlayers = playersFromTeams(players, teams, matches);
   const rows = applyPlayerRankMovement(
     applyLatestPredictionOutcomes(
       applyPlayerRatings(calculatePlayerStats(scopedPlayers, teams, matches, tournaments), ratings),
       predictions,
-      tournaments,
+      events,
       tournamentTeams
     ),
     matches,
     tournaments
   );
-  if (!rows.length) return <EmptyState title="No players yet" body="Add players from the Admin panel." />;
+  if (!rows.length) return <EmptyState title="No ranked players yet" body="Rankings appear when teams enter a ranked tournament." />;
   return (
     <div className="space-y-4">
       <section className="court-panel rounded-lg p-5 text-white">

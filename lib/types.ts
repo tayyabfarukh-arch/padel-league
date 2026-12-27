@@ -101,6 +101,7 @@ export type Tournament = {
   court_count: number;
   group_target_points: number;
   knockout_format: KnockoutFormat;
+  counts_for_rankings?: boolean;
   auto_knockouts?: boolean;
   auto_third_place?: boolean;
   prequarterfinal_target_games: number;
