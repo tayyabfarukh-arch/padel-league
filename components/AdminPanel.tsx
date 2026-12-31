@@ -1,5 +1,6 @@
 "use client";
 
+import { ManageDirectory } from "./ManageDirectory";
 import { ScheduleExcel } from "./ScheduleExcel";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -36,13 +37,14 @@ type Props = {
   courtStreams: CourtStream[];
 };
 
-type AdminSection = "accounts" | "ratings" | "awards" | "people" | "registrations" | "tournament" | "schedule" | "results";
+type AdminSection = "manage" | "accounts" | "ratings" | "awards" | "people" | "registrations" | "tournament" | "schedule" | "results";
 
 const ADMIN_SECTIONS = [
   ["accounts", "Accounts", UserCog],
   ["ratings", "Ratings", Star],
   ["awards", "Awards", Award],
   ["people", "People", UsersRound],
+  ["manage", "Manage", ListChecks],
   ["registrations", "Registrations", ClipboardCheck],
   ["tournament", "Tournament", Trophy],
   ["schedule", "Schedule", CalendarRange],
@@ -1725,10 +1727,11 @@ export function AdminPanel({ configured, players, teams, tournaments: allTournam
           <div
             className={
               adminWorkspace === "regular"
-                ? `grid gap-5 ${adminSection === "results" ? "grid-cols-1" : "lg:grid-cols-2"}`
+                ? `grid gap-5 ${adminSection === "results" || adminSection === "manage" ? "grid-cols-1" : "lg:grid-cols-2"}`
                 : "hidden"
             }
           >
+        {adminSection === "manage" ? <ManageDirectory teams={teams} players={players} /> : null}
         {adminSection === "accounts" ? <PlayerAccountAdmin /> : null}
         {adminSection === "ratings" ? <RatingCalibrationAdmin players={players} /> : null}
         {adminSection === "awards" ? <AwardAdminPanel players={players} /> : null}
@@ -2678,7 +2681,7 @@ function messageClass(type: "info" | "success" | "error") {
 }
 
 function isAdminSection(value: string | null): value is AdminSection {
-  return value === "accounts" || value === "ratings" || value === "awards" || value === "people" || value === "registrations" || value === "tournament" || value === "schedule" || value === "results";
+  return value === "manage" || value === "accounts" || value === "ratings" || value === "awards" || value === "people" || value === "registrations" || value === "tournament" || value === "schedule" || value === "results";
 }
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
